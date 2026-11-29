@@ -209,7 +209,7 @@ $('#mfa-cancel').onclick = async () => { await db.auth.signOut(); location.hash 
 // ---------------------------------------------------------------------
 // 頁面切換
 // ---------------------------------------------------------------------
-const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push };
+const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push, news };
 // 登入、兩步驟驗證都完成（start() 跑完）才載入頁面（安全檢查 2026-11-26）
 var READY = false; // var：start() 可能在這行執行前就被呼叫
 function route() {
@@ -762,6 +762,7 @@ const FLAG_TYPES = {
   chat_sexual: '約戰留言有色情內容（已被擋下）',
   chat_illegal: '約戰留言有違法內容：毒品、高利貸、武器、威脅（已被擋下）',
   chat_muted: '約戰留言多次嚴重違規，已自動停用留言（請決定要不要停權）',
+  manual_bracket: '員工手動調整了第一輪對戰（請看是否幫熟人避開強手；詳細在 detail.swaps）',
 };
 const DISC = { '8ball': '8 號球', '9ball': '9 號球', '10ball': '10 號球' };
 async function flags() {
