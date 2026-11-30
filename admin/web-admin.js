@@ -175,7 +175,8 @@ const WEB_AD_VIDEO_MB = 15, WEB_AD_VIDEO_SEC = 60, WEB_AD_IMG_MB = 2;
 
 async function webads() {
   const [list, stats] = await Promise.all([
-    run(db.from('ads').select('*').eq('slot', 'web_banner').order('created_at', { ascending: false })),
+    // 一律走伺服器函式：擋廣告外掛會擋網址像 /rest/v1/ads?… 的請求
+    run(db.rpc('admin_web_banners')),
     run(db.rpc('ad_stats')),
   ]);
   const st = Object.fromEntries(stats.map((s) => [s.ad_id, s]));
@@ -222,12 +223,16 @@ async function webads() {
     </div>`;
 
   page().querySelectorAll('[data-toggle]').forEach((b) => (b.onclick = async () => {
-    await run(db.from('ads').update({ active: b.dataset.on !== 'true' }).eq('id', b.dataset.toggle), '已更新');
+    await run(db.rpc('admin_web_banner_set', { p_id: b.dataset.toggle, p_active: b.dataset.on !== 'true' }), '已更新');
     webads();
   }));
   page().querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
     if (!confirm('確定刪除這則網頁廣告？曝光和點擊紀錄也會一起刪除。')) return;
-    await run(db.from('ads').delete().eq('id', b.dataset.del), '已刪除');
+    const files = await run(db.rpc('admin_web_banner_delete', { p_id: b.dataset.del }), '已刪除');
+    // 檔案一起從 Storage 刪掉（只刪 web-media 裡的）
+    const base = db.storage.from('web-media').getPublicUrl('').data.publicUrl;
+    const paths = [files?.image_url, files?.video_url].filter((u) => u && u.startsWith(base)).map((u) => u.slice(base.length));
+    if (paths.length) await db.storage.from('web-media').remove(paths);
     webads();
   }));
   $('#wa-save').onclick = async () => {
@@ -260,16 +265,14 @@ async function webads() {
         videoUrl = db.storage.from('web-media').getPublicUrl(vpath).data.publicUrl;
       }
       const pagesChecked = [...document.querySelectorAll('.wa-page:checked')].map((c) => c.value);
-      await run(db.from('ads').insert({
-        slot: 'web_banner',
-        image_url: url,
-        video_url: videoUrl,
-        video_seconds: seconds,
-        link: link || null,
-        web_pages: pagesChecked.length ? pagesChecked : null,
-        starts_at: $('#wa-start').value ? new Date($('#wa-start').value).toISOString() : null,
-        ends_at: $('#wa-end').value ? new Date($('#wa-end').value).toISOString() : null,
-        active: true,
+      await run(db.rpc('admin_web_banner_add', {
+        p_image: url,
+        p_video: videoUrl,
+        p_seconds: seconds,
+        p_link: link || null,
+        p_pages: pagesChecked.length ? pagesChecked : null,
+        p_starts: $('#wa-start').value ? new Date($('#wa-start').value).toISOString() : null,
+        p_ends: $('#wa-end').value ? new Date($('#wa-end').value).toISOString() : null,
       }), '已上架');
       webads();
     } finally { btn.disabled = false; }
