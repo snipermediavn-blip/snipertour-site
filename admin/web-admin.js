@@ -167,6 +167,7 @@ function partnerForm(p) {
 // ---------------------------------------------------------------------
 // 網頁廣告（負責人 2026-11-30：「這是網頁版的，後台要放在網頁版，不是放在 App」）
 // 網站每一頁最上面的大橫幅（同事的共用影片橫幅）。存在同一張 ads 表（slot = web_banner），App 不會讀到。
+// 檔案放 Storage web-media（不是 ads）：瀏覽器的擋廣告外掛會擋網址裡有 /ads/ 的圖片、影片
 // 沒有上架的廣告時，網站照樣放原本的 WQW 影片。
 // ---------------------------------------------------------------------
 const WEB_AD_PAGES = { arena: 'Giải đấu 賽事（首頁也會出現）', ranking: 'Xếp hạng 排行榜', news: 'Tin tức 新聞', partners: 'Đối tác 合作夥伴', products: 'Sản phẩm 商品', builder: 'Tổ chức giải 建立比賽' };
@@ -250,13 +251,13 @@ async function webads() {
     try {
       const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
       const path = crypto.randomUUID() + '.' + ext;
-      await run(db.storage.from('ads').upload(path, file, { contentType: file.type }));
-      const url = db.storage.from('ads').getPublicUrl(path).data.publicUrl;
+      await run(db.storage.from('web-media').upload(path, file, { contentType: file.type }));
+      const url = db.storage.from('web-media').getPublicUrl(path).data.publicUrl;
       let videoUrl = null;
       if (video) {
         const vpath = crypto.randomUUID() + '/video.mp4';
-        await run(db.storage.from('ads').upload(vpath, video, { contentType: 'video/mp4' }));
-        videoUrl = db.storage.from('ads').getPublicUrl(vpath).data.publicUrl;
+        await run(db.storage.from('web-media').upload(vpath, video, { contentType: 'video/mp4' }));
+        videoUrl = db.storage.from('web-media').getPublicUrl(vpath).data.publicUrl;
       }
       const pagesChecked = [...document.querySelectorAll('.wa-page:checked')].map((c) => c.value);
       await run(db.from('ads').insert({
