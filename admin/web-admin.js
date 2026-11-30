@@ -170,7 +170,7 @@ function partnerForm(p) {
 // 檔案放 Storage web-media（不是 ads）：瀏覽器的擋廣告外掛會擋網址裡有 /ads/ 的圖片、影片
 // 沒有上架的廣告時，網站照樣放原本的 WQW 影片。
 // ---------------------------------------------------------------------
-const WEB_AD_PAGES = { arena: 'Giải đấu 賽事（首頁也會出現）', ranking: 'Xếp hạng 排行榜', news: 'Tin tức 新聞', partners: 'Đối tác 合作夥伴', products: 'Sản phẩm 商品', builder: 'Tổ chức giải 建立比賽' };
+const WEB_AD_PAGES = { arena: 'Giải đấu 賽事（首頁也會出現）', ranking: 'Xếp hạng 排行榜', news: 'Tin tức 新聞', partners: 'Đối tác 合作夥伴', products: 'Sản phẩm 商品', builder: 'Tổ chức giải 建立比賽', popup: 'Mở đầu 開場彈出廣告（打開網站時跳出）' };
 const WEB_AD_VIDEO_MB = 15, WEB_AD_VIDEO_SEC = 60, WEB_AD_IMG_MB = 2;
 
 async function webads() {
@@ -181,7 +181,7 @@ async function webads() {
   ]);
   const st = Object.fromEntries(stats.map((s) => [s.ad_id, s]));
   const live = list.filter((a) => a.active && (!a.starts_at || Date.parse(a.starts_at) <= Date.now()) && (!a.ends_at || Date.parse(a.ends_at) > Date.now())).length;
-  const pages = (a) => (a.web_pages?.length ? a.web_pages.map((p) => esc((WEB_AD_PAGES[p] ?? p).split(' ')[0])).join('、') : '每一頁');
+  const pages = (a) => (a.web_pages?.length ? a.web_pages.map((p) => (p === 'popup' ? '<span class="pill warn">開場彈出</span>' : esc((WEB_AD_PAGES[p] ?? p).split(' ')[0]))).join('、') : '每一頁');
   page().innerHTML = `<h1>網頁廣告</h1>
     <div class="form" style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start">
       <div>
@@ -190,6 +190,7 @@ async function webads() {
         <div class="hint">影片：MP4、${WEB_AD_VIDEO_MB} MB、${WEB_AD_VIDEO_SEC} 秒以內，自動靜音播放（右下角可以開聲音），圖片當封面。</div>
         <div class="hint">放好幾則：輪流播放，影片播完、圖片 8 秒換下一則；可以選放在哪幾頁，換頁時跟著換。</div>
         <div class="hint">點了在新分頁開你填的網址（只能 https://）。新上架、下架的廣告 10 分鐘內換上。</div>
+        <div class="hint"><b>開場彈出廣告</b>：勾「開場彈出廣告」就不是橫幅，而是打開網站時在畫面中間跳出（每人每天最多一次，可以關掉；比賽中、付款頁不跳）。建議直式 1080×1350（4:5）或正方形 1080×1080，影片一樣可以放。只勾這一個就不會出現在各頁橫幅。</div>
         <div class="hint">這裡只管網站；App 裡的廣告在左邊「App → App 廣告」。</div>
       </div>
       <a href="ad-slots/web_banner.jpg" target="_blank" rel="noopener"><img src="ad-slots/web_banner.jpg" alt="網頁版橫幅的位置" style="width:100%;border-radius:8px;border:1px solid var(--line)"></a>
@@ -217,7 +218,7 @@ async function webads() {
         <div><label>開始時間（空白 = 馬上）</label><input id="wa-start" type="datetime-local"></div>
         <div><label>結束時間（空白 = 不結束）</label><input id="wa-end" type="datetime-local"></div>
       </div>
-      <div><label>放在網站的哪幾頁（都不勾 = 每一頁）</label>
+      <div><label>放在網站的哪幾頁（都不勾 = 每一頁的橫幅；開場彈出要勾才會有）</label>
         <div class="row">${Object.entries(WEB_AD_PAGES).map(([k, v]) => `<label class="switch"><input type="checkbox" class="wa-page" value="${k}"><span style="color:var(--text)">${esc(v)}</span></label>`).join('')}</div></div>
       <div><button class="btn gold inline" id="wa-save">上傳並上架</button></div>
     </div>`;
