@@ -36,6 +36,16 @@ const FEST_ZODIAC = { rat: '鼠 Tý', buffalo: '牛 Sửu', tiger: '虎 Dần', 
 const festVnLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : '');
 const festFromVnLocal = (v) => (v ? new Date(v + ':00+07:00').toISOString() : null);
 const vnText = (iso) => (iso ? festVnLocal(iso).replace('T', ' ') : '');
+// 期間用「開始日期」和「最後一天」選（越南時間）：開始 = 當天 0:00、結束 = 最後一天的 24:00（存成隔天 0:00）
+const festDay = (iso) => (iso ? festVnLocal(iso).slice(0, 10) : '');
+const festLastDay = (iso) => (iso ? festDay(new Date(new Date(iso).getTime() - 1).toISOString()) : '');
+const festStartIso = (d) => (d ? new Date(d + 'T00:00:00+07:00').toISOString() : null);
+const festEndIso = (d) => (d ? new Date(new Date(d + 'T00:00:00+07:00').getTime() + 86400e3).toISOString() : null);
+const festDays = (a, b) => (a && b ? Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400e3) + 1 : 0);
+const festRange = (startIso, endIso) => {
+  const a = festDay(startIso), b = festLastDay(endIso);
+  return `${a.slice(5).replace('-', '/')} – ${b.slice(5).replace('-', '/')}（${festDays(a, b)} 天）`;
+};
 
 async function festivals() {
   const [list, cfg] = await Promise.all([
@@ -61,7 +71,7 @@ async function festivals() {
         const dirty = f.published_at && new Date(f.updated_at).getTime() > new Date(f.published_at).getTime() + 1000;
         return `<tr><td><b>${esc(f.name?.zh || f.name?.vi)}</b><div class="hint">${esc(f.code)} · 優先 ${f.priority}</div></td>
           <td>${esc(FEST_SCENES[f.scene] ?? f.scene)}</td>
-          <td class="hint">${vnText(f.starts_at)}<br>到 ${vnText(f.ends_at)}</td>
+          <td>${festRange(f.starts_at, f.ends_at)}<div class="hint">${festDay(f.starts_at).slice(0, 4)}</div></td>
           <td><span class="pill ${FEST_STATUS[f.status][1]}">${FEST_STATUS[f.status][0]}${f.published_version ? ' v' + f.published_version : ''}</span>
             ${live ? '<span class="pill ok">現在顯示中</span>' : ''}${dirty ? '<div class="hint">有還沒發布的修改</div>' : ''}</td>
           <td><div class="actions"><button class="btn small" data-edit="${f.id}">編輯</button>
@@ -73,10 +83,10 @@ async function festivals() {
       }).join('') || '<tr><td colspan="5" class="muted">還沒有節慶</td></tr>'}
     </table>
     <h2>越南節慶行事曆（從這裡建立）</h2>
-    <p class="hint">農曆節日（Tết、雄王祭祖、中秋）每年用越南農曆（GMT+7）算出國曆日期；期間是建議值，建立後可以改。</p>
-    <table><tr><th>節日</th><th>日期</th><th>建議期間</th><th>場景</th><th></th></tr>
+    <p class="hint">農曆節日（Tết、雄王祭祖、中秋）每年用越南農曆（GMT+7）算出國曆日期。開始、結束日期先帶建議值，<b>直接點日期就可以改</b>，再按「建立」；建立後在編輯畫面也可以改。</p>
+    <table><tr><th>節日</th><th>日期</th><th>開始</th><th>最後一天</th><th>場景</th><th></th></tr>
       ${cal.map((e, i) => `<tr><td>${esc(e.name.zh)} <span class="hint">${esc(e.name.vi)}</span>${e.lunar ? ' <span class="pill">農曆</span>' : ''}</td>
-        <td>${e.date}</td><td class="hint">${e.start} – ${e.end}</td><td>${esc(FEST_SCENES[e.scene])}</td>
+        <td>${e.date}</td><td><input type="date" data-cal-start="${i}" value="${e.start}"></td><td><input type="date" data-cal-end="${i}" value="${e.end}"></td><td>${esc(FEST_SCENES[e.scene])}</td>
         <td><button class="btn small" data-cal="${i}">建立</button></td></tr>`).join('')}
     </table>
     <p><button class="btn" id="f-new">自己新增（WQW 週年慶、大型賽事…）</button></p>
@@ -112,9 +122,12 @@ async function festivals() {
   page().querySelectorAll('[data-cal]').forEach((b) => (b.onclick = () => {
     const e = cal[Number(b.dataset.cal)];
     const yr = e.date.slice(0, 4);
+    const start = page().querySelector(`[data-cal-start="${b.dataset.cal}"]`).value || e.start;
+    const end = page().querySelector(`[data-cal-end="${b.dataset.cal}"]`).value || e.end;
+    if (end < start) return toast('最後一天不能比開始早', true);
     festivalEditor({
       code: `${e.code}_${yr}`, scene: e.scene, name: { vi: `${e.name.vi}${e.code === 'tet' ? '' : ' ' + yr}`, zh: `${yr} ${e.name.zh}`, en: `${e.name.en} ${yr}` },
-      starts_at: e.start + 'T00:00:00+07:00', ends_at: new Date(new Date(e.end + 'T00:00:00+07:00').getTime() + 86400e3).toISOString(),
+      starts_at: festStartIso(start), ends_at: festEndIso(end),
       priority: e.scene === 'tet' ? 50 : 10,
       config: {
         density: 1, intensity: 0.8,
@@ -126,7 +139,7 @@ async function festivals() {
   }));
   $('#f-new').onclick = () => festivalEditor({
     code: '', scene: 'anniversary', name: { vi: '', zh: '', en: '' }, priority: 20,
-    starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 7 * 86400e3).toISOString(), config: { density: 1, intensity: 0.8 },
+    starts_at: festStartIso(festDay(new Date().toISOString())), ends_at: festEndIso(festDay(new Date(Date.now() + 6 * 86400e3).toISOString())), config: { density: 1, intensity: 0.8 },
   });
 }
 
@@ -150,9 +163,11 @@ function festivalEditor(f) {
         <div><label>名稱（英文）</label><input id="fe-name-en" value="${esc(f.name?.en)}"></div>
       </div>
       <div class="row">
-        <div><label>開始（越南時間）</label><input id="fe-start" type="datetime-local" value="${festVnLocal(f.starts_at)}"></div>
-        <div><label>結束（越南時間，最長 62 天）</label><input id="fe-end" type="datetime-local" value="${festVnLocal(f.ends_at)}"></div>
+        <div><label>開始日期（當天 0:00 開始，越南時間）</label><input id="fe-start" type="date" value="${festDay(f.starts_at)}"></div>
+        <div><label>最後一天（當天 24:00 結束，越南時間）</label><input id="fe-end" type="date" value="${festLastDay(f.ends_at)}"></div>
+        <div><label>期間</label><div id="fe-days" class="hint" style="padding-top:10px"></div></div>
       </div>
+      ${f.status === 'published' ? '<div class="hint" style="color:var(--gold)">⚠️ 這個節慶已經上線：改了日期或其他內容後要按「存檔並發布」才會生效（只按「存草稿」App 還是看到舊的）。</div>' : ''}
       <h3>顏色與特效</h3>
       <div class="row">
         ${['primary', 'secondary', 'glow', 'tint'].map((k, i) => `<div><label>${{ primary: '主色（粒子、標題）', secondary: '第二色', glow: '光暈', tint: '背景色調' }[k]}</label>
@@ -342,6 +357,14 @@ function festivalEditor(f) {
   }
   preview();
 
+  const festDaysHint = () => {
+    const a = $('#fe-start').value, b = $('#fe-end').value, n = festDays(a, b);
+    $('#fe-days').textContent = !a || !b ? '請選日期' : n < 1 ? '最後一天不能比開始早' : n > 62 ? `共 ${n} 天（最長 62 天）` : `共 ${n} 天`;
+  };
+  $('#fe-start').addEventListener('input', festDaysHint);
+  $('#fe-end').addEventListener('input', festDaysHint);
+  festDaysHint();
+
   const sfxHints = () => {
     const sc = $('#fe-scene').value;
     for (const [k] of FEST_SFX) {
@@ -387,8 +410,9 @@ function festivalEditor(f) {
     const code = $('#fe-code').value.trim();
     if (!/^[a-z0-9_]{2,40}$/.test(code)) throw new Error('代碼只能用英文小寫、數字、底線（2–40 字）');
     if (!$('#fe-name-vi').value.trim()) throw new Error('請填越南語名稱');
-    const starts = festFromVnLocal($('#fe-start').value), ends = festFromVnLocal($('#fe-end').value);
-    if (!starts || !ends || ends <= starts) throw new Error('請填正確的開始、結束時間');
+    const starts = festStartIso($('#fe-start').value), ends = festEndIso($('#fe-end').value);
+    if (!starts || !ends || ends <= starts) throw new Error('請選開始日期和最後一天（最後一天不能比開始早）');
+    if (festDays($('#fe-start').value, $('#fe-end').value) > 62) throw new Error('節慶最長 62 天');
     const tri = (p) => Object.fromEntries(['vi', 'zh', 'en'].map((l) => [l, $(`#${p}-${l}`).value.trim()]).filter(([, v]) => v));
     const cfg = {
       colors: Object.fromEntries(['primary', 'secondary', 'glow', 'tint'].map((k) => [k, $('#fe-c-' + k).value.toUpperCase()])),
