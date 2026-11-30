@@ -13,7 +13,7 @@
     {
       key: 'app', title: '📱 App',
       hint: '只在手機 App 裡出現的功能',
-      pages: ['release', 'push', 'ads', 'festivals', 'feedback', 'otp', 'lucky', 'store', 'orders', 'revenue'],
+      pages: ['release', 'push', 'ads', 'festivals', 'feedback', 'otp', 'zalobot', 'lucky', 'store', 'orders', 'revenue'],
     },
     {
       key: 'web', title: '🌐 網頁版',

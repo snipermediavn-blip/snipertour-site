@@ -209,7 +209,7 @@ $('#mfa-cancel').onclick = async () => { await db.auth.signOut(); location.hash 
 // ---------------------------------------------------------------------
 // 頁面切換
 // ---------------------------------------------------------------------
-const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push, festivals, news, webfeature, partners, webads };
+const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push, festivals, news, webfeature, partners, webads, zalobot };
 // 登入、兩步驟驗證都完成（start() 跑完）才載入頁面（安全檢查 2026-11-26）
 var READY = false; // var：start() 可能在這行執行前就被呼叫
 function route() {
