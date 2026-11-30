@@ -33,9 +33,9 @@ const FEST_ZODIAC = { rat: '鼠 Tý', buffalo: '牛 Sửu', tiger: '虎 Dần', 
   horse: '馬 Ngọ', goat: '羊 Mùi', monkey: '猴 Thân', rooster: '雞 Dậu', dog: '狗 Tuất', pig: '豬 Hợi' };
 
 // 越南時間（GMT+7）的 datetime-local 字串 ↔ ISO
-const vnLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : '');
-const fromVnLocal = (v) => (v ? new Date(v + ':00+07:00').toISOString() : null);
-const vnText = (iso) => (iso ? vnLocal(iso).replace('T', ' ') : '');
+const festVnLocal = (iso) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16) : '');
+const festFromVnLocal = (v) => (v ? new Date(v + ':00+07:00').toISOString() : null);
+const vnText = (iso) => (iso ? festVnLocal(iso).replace('T', ' ') : '');
 
 async function festivals() {
   const [list, cfg] = await Promise.all([
@@ -150,8 +150,8 @@ function festivalEditor(f) {
         <div><label>名稱（英文）</label><input id="fe-name-en" value="${esc(f.name?.en)}"></div>
       </div>
       <div class="row">
-        <div><label>開始（越南時間）</label><input id="fe-start" type="datetime-local" value="${vnLocal(f.starts_at)}"></div>
-        <div><label>結束（越南時間，最長 62 天）</label><input id="fe-end" type="datetime-local" value="${vnLocal(f.ends_at)}"></div>
+        <div><label>開始（越南時間）</label><input id="fe-start" type="datetime-local" value="${festVnLocal(f.starts_at)}"></div>
+        <div><label>結束（越南時間，最長 62 天）</label><input id="fe-end" type="datetime-local" value="${festVnLocal(f.ends_at)}"></div>
       </div>
       <h3>顏色與特效</h3>
       <div class="row">
@@ -184,7 +184,7 @@ function festivalEditor(f) {
       </div>
       <div class="row">
         <div><label>點了開（/tournaments、/tournament/比賽ID 或 https://…；空白 = 不能點）</label><input id="fe-link" value="${esc(e.link)}"></div>
-        <div><label>倒數到（越南時間；空白 = 不倒數）</label><input id="fe-count" type="datetime-local" value="${vnLocal(e.countdown_to)}"></div>
+        <div><label>倒數到（越南時間；空白 = 不倒數）</label><input id="fe-count" type="datetime-local" value="${festVnLocal(e.countdown_to)}"></div>
       </div>
       <h3>素材（選填）</h3>
       <div class="row">
@@ -387,7 +387,7 @@ function festivalEditor(f) {
     const code = $('#fe-code').value.trim();
     if (!/^[a-z0-9_]{2,40}$/.test(code)) throw new Error('代碼只能用英文小寫、數字、底線（2–40 字）');
     if (!$('#fe-name-vi').value.trim()) throw new Error('請填越南語名稱');
-    const starts = fromVnLocal($('#fe-start').value), ends = fromVnLocal($('#fe-end').value);
+    const starts = festFromVnLocal($('#fe-start').value), ends = festFromVnLocal($('#fe-end').value);
     if (!starts || !ends || ends <= starts) throw new Error('請填正確的開始、結束時間');
     const tri = (p) => Object.fromEntries(['vi', 'zh', 'en'].map((l) => [l, $(`#${p}-${l}`).value.trim()]).filter(([, v]) => v));
     const cfg = {
@@ -402,7 +402,7 @@ function festivalEditor(f) {
     if (Object.keys(tri('fe-t')).length) entry.title = tri('fe-t');
     if (Object.keys(tri('fe-s')).length) entry.subtitle = tri('fe-s');
     if ($('#fe-link').value.trim()) entry.link = $('#fe-link').value.trim();
-    if ($('#fe-count').value) entry.countdown_to = fromVnLocal($('#fe-count').value);
+    if ($('#fe-count').value) entry.countdown_to = festFromVnLocal($('#fe-count').value);
     if (Object.keys(entry).length) cfg.entry = entry;
     // 素材：上傳到 festival/<uuid>/檔名
     const upload = async (file, name) => {
