@@ -43,7 +43,7 @@ async function news() {
     <p class="hint">網站「新聞」區的內容，每 15 分鐘自動從
       <a href="https://www.facebook.com/snipermedia.vn/" target="_blank" rel="noopener">Facebook 粉絲專頁 Sniper Media</a> 和
       <a href="https://www.youtube.com/@SniperPoolTV" target="_blank" rel="noopener">YouTube 頻道 SNIPER MEDIA TV</a> 抓新的。
-      內容要改請到 Facebook／YouTube 改；這裡只能改分類、置頂、隱藏（隱藏的網站上看不到，之後同步也不會再跑出來）。
+      內容要改請到 Facebook／YouTube 改；每個分類<b>置頂的前 3 則</b>會出現在網站最上面的三格精選（TIN HOT／TIN NHIỀU NGƯỜI QUAN TÂM／TIN ĐƯỢC TÌM KIẾM NHIỀU）；這裡只能改分類、置頂、隱藏（隱藏的網站上看不到，之後同步也不會再跑出來）。
       ${last ? `<br>最近一次同步：${fmt(last)}` : ''}</p>
 
     <div class="actions">${link('src', 'all', '全部來源')}${link('src', 'facebook', 'Facebook')}${link('src', 'youtube', 'YouTube')}</div>

@@ -18,7 +18,7 @@
     {
       key: 'web', title: '🌐 網頁版',
       hint: '只在網站 snipertour.com 出現的功能',
-      pages: ['news'],
+      pages: ['webads', 'news', 'webfeature', 'partners'],
     },
     {
       key: 'system', title: '⚙️ 系統',

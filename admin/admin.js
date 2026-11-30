@@ -209,7 +209,7 @@ $('#mfa-cancel').onclick = async () => { await db.auth.signOut(); location.hash 
 // ---------------------------------------------------------------------
 // 頁面切換
 // ---------------------------------------------------------------------
-const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push, news };
+const PAGES = { overview, levels, venues, players, members, lucky, flags, disputes, reports, feedback, otp, rules, release, configlog, roles, store, orders, revenue, ads, push, news, webfeature, partners, webads };
 // 登入、兩步驟驗證都完成（start() 跑完）才載入頁面（安全檢查 2026-11-26）
 var READY = false; // var：start() 可能在這行執行前就被呼叫
 function route() {
@@ -1165,15 +1165,15 @@ function videoSeconds(file) {
 const localInput = (d) => (d ? new Date(new Date(d).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 async function ads() {
   const [list, stats, venueList] = await Promise.all([
-    run(db.from('ads').select('*').order('created_at', { ascending: false })),
+    run(db.from('ads').select('*').neq('slot', 'web_banner').order('created_at', { ascending: false })), // 網頁版橫幅在「網頁版廣告」頁
     run(db.rpc('ad_stats')),
     run(db.from('venues').select('id, name').order('name')),
   ]);
   const st = Object.fromEntries(stats.map((s) => [s.ad_id, s]));
   const live = (k) => list.filter((a) => a.slot === k && a.active).length;
-  page().innerHTML = `<h1>廣告</h1>
+  page().innerHTML = `<h1>App 廣告</h1>
     <h2>廣告位置</h2>
-    <p class="hint">App 裡一共 4 個廣告位。紅框是廣告出現的地方，點圖可以放大。沒有廣告時，那個位置會自動隱藏。</p>
+    <p class="hint">App 裡一共 4 個廣告位（網頁版的橫幅廣告在左邊「網頁版 → 網頁廣告」）。紅框是廣告出現的地方，點圖可以放大。沒有廣告時，那個位置會自動隱藏。</p>
     <div class="slot-grid">
       ${Object.keys(SLOTS).map((k) => `<div class="slot-card">
         <a href="${slotImg(k)}" target="_blank" rel="noopener"><img src="${slotImg(k)}" alt="${esc(SLOTS[k])}"></a>
