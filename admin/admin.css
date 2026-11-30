@@ -94,3 +94,7 @@ tr:last-child td { border-bottom: none; }
 .slot-form { position: relative; padding-right: 196px; min-height: 360px; }
 .slot-preview { position: absolute; right: 16px; top: 16px; width: 160px; aspect-ratio: 1 / 2; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 @media (max-width: 720px) { .slot-form { padding-right: 0; } .slot-preview { position: static; width: 140px; } }
+
+/* 節慶預覽 */
+.fest-preview { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 16px; }
+.fest-preview canvas { border-radius: 14px; border: 1px solid var(--line, #333); max-width: 100%; }
