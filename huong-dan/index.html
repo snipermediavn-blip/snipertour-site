@@ -192,6 +192,38 @@ body.flat .page { width: 100%; aspect-ratio: 560 / 800; }
   .phone { box-shadow: none; }
   .cover-phones .phone:first-child, .cover-phones .phone:last-child { transform: none; margin-right: calc(14 * var(--px)); }
 }
+/* ── 手機（直拿）：每一頁滿版，左右滑；文字在上、截圖在下，依螢幕自動排滿 ── */
+body.phone .stage { position: fixed; inset: 0; padding: 0; display: block; }
+body.phone #book {
+  position: fixed; left: 0; right: 0; top: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
+  display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; margin: 0;
+}
+body.phone #book::-webkit-scrollbar { display: none; }
+body.phone .page { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+body.phone .pg { container-type: size; }
+body.phone .in {
+  --px: calc(100cqw / 430 * var(--z, 1));
+  padding: calc(env(safe-area-inset-top, 0px) + 26 * var(--px)) calc(24 * var(--px)) calc(44 * var(--px));
+  gap: calc(14 * var(--px));
+  background: radial-gradient(calc(500 * var(--px)) calc(300 * var(--px)) at 100% 0%, rgba(50,232,117,.07), transparent 70%), var(--page);
+}
+body.phone .foot { left: calc(24 * var(--px)); right: calc(24 * var(--px)); bottom: calc(14 * var(--px)); }
+body.phone .split { display: flex; flex-direction: column; gap: calc(16 * var(--px)); flex: 1 1 auto; min-height: 0; }
+body.phone .split .col { flex: none; }
+body.phone .split .phone { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; aspect-ratio: 794 / 1702; align-self: center; }
+body.phone .split .phone img { width: 100%; height: 100%; aspect-ratio: auto; }
+body.phone .cover .in { padding-top: calc(env(safe-area-inset-top, 0px) + 40 * var(--px)); }
+body.phone .cover-phones { flex: 1 1 0; min-height: 0; align-items: stretch; padding-block: calc(6 * var(--px)); }
+body.phone .cover-phones .phone { width: auto; height: 100%; aspect-ratio: 794 / 1702; }
+body.phone .cover-phones .phone img { height: 100%; aspect-ratio: auto; }
+body.phone .bar { background: linear-gradient(180deg, transparent, rgba(5,11,8,.92) 30%); padding-top: 6px; }
+body.phone .bar button { height: 42px; }
+body.phone .hint { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); background: rgba(23,48,31,.92); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+body.phone .in.scroll { overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: calc(14 * var(--px)); }
+body.phone .in.scroll .foot { position: relative; left: auto; right: auto; bottom: auto; margin-top: auto; }
 @media (prefers-reduced-motion: reduce) { .hint { transition: none; } }
 </style>
 </head>
@@ -778,16 +810,14 @@ body.flat .page { width: 100%; aspect-ratio: 560 / 800; }
   const total = pages.length;
   // số trang, số trang trong mục lục
   pages.forEach((p, i) => { const n = p.querySelector('.foot .no'); if (n) n.textContent = String(i + 1).padStart(2, '0'); });
-  const indexOf = id => pages.findIndex(p => p.id === id);
+  let indexOf = id => pages.findIndex(p => p.id === id);
   document.querySelectorAll('.toc a').forEach(a => { a.querySelector('.pn').textContent = indexOf(a.dataset.go) + 1; });
 
-  const flat = new URLSearchParams(location.search).has('print') || !window.St || !window.St.PageFlip;
-  if (flat) { document.body.classList.add('flat'); return; }
+  if (new URLSearchParams(location.search).has('print')) { document.body.classList.add('flat'); return; }
 
-  // khổ sách vừa với màn hình: một trang trên điện thoại, hai trang trên máy tính
   const stage = document.querySelector('.stage');
-  // 畫面還沒有大小（在背景分頁打開、App 內嵌視窗剛開）：等有大小了再重新載入，才能排出書
-  const ready = () => stage.clientWidth > 200 && stage.clientHeight > 300;
+  // 畫面還沒有大小（在背景分頁打開、App 內嵌視窗剛開）：等有大小了再重新載入
+  const ready = () => innerWidth > 200 && innerHeight > 300;
   if (!ready()) {
     const go = () => { if (ready()) location.reload(); };
     addEventListener('resize', go);
@@ -795,45 +825,111 @@ body.flat .page { width: 100%; aspect-ratio: 560 / 800; }
     setInterval(go, 500);
     return;
   }
-  const cs = getComputedStyle(stage);
-  const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const twoUp = availW / availH > 1.05;
-  let h = availH, w = h * 0.7;
-  if ((twoUp ? w * 2 : w) > availW) { w = twoUp ? availW / 2 : availW; h = w / 0.7; }
-  w = Math.floor(w); h = Math.floor(h);
-
-  let pf;
-  try {
-  pf = new St.PageFlip(document.getElementById('book'), {
-    width: w, height: h, size: 'fixed',
-    showCover: true, usePortrait: !twoUp, autoSize: false,
-    maxShadowOpacity: 0.45, mobileScrollSupport: false, drawShadow: true, flippingTime: 700,
-  });
-  pf.loadFromHTML(pages);
-  } catch (err) { console.error(err); document.body.classList.add('flat'); return; }
-
   const count = document.getElementById('count'), prev = document.getElementById('prev'), next = document.getElementById('next');
-  const sync = () => {
-    const i = pf.getCurrentPageIndex();
-    count.textContent = `${i + 1} / ${total}`;
-    prev.disabled = i === 0;
-    next.disabled = i >= total - (twoUp ? 2 : 1);
-  };
-  pf.on('flip', sync); sync();
-  prev.onclick = () => pf.flipPrev();
-  next.onclick = () => pf.flipNext();
-  document.getElementById('tocBtn').onclick = () => pf.flip(indexOf('toc'));
+  const hint = document.getElementById('hint');
+  const twoUp = innerWidth / innerHeight > 1.05 && innerWidth >= 700 && window.St && window.St.PageFlip;
+  let goTo, step;
+
+  if (!twoUp) {
+    // ── 手機、直拿的平板：每一頁滿版，左右滑一頁一頁 ──
+    document.body.classList.add('phone');
+    hint.textContent = 'Vuốt sang trái để lật trang';
+    const book = document.getElementById('book');
+    // 手機螢幕放不下「大字＋看得清楚的截圖」：有截圖的頁面拆成兩個畫面——先看說明（大字），再看截圖（佔滿畫面）
+    for (const p of pages) {
+      const fig = p.querySelector('.split .phone');
+      if (!fig) continue;
+      const shot = p.cloneNode(true);
+      shot.removeAttribute('id');
+      shot.classList.add('shot');
+      const sin = shot.querySelector('.in');
+      [...sin.children].forEach(c => { if (!c.matches('.kicker, h2, .split, .foot')) c.remove(); });
+      shot.querySelector('.split .col').remove();
+      fig.remove();
+      p.after(shot);
+    }
+    const screens = [...book.children];
+    const nScreens = screens.length;
+    indexOf = id => screens.findIndex(p => p.id === id);
+    // 每個畫面依實際螢幕排滿：字放到最大但不超出；截圖畫面讓截圖盡量大
+    const fit = (inEl) => {
+      const foot = inEl.querySelector('.foot');
+      const fig = inEl.querySelector('.split .phone, .cover-phones');
+      const need = !fig ? 0 : fig.classList.contains('cover-phones') ? 0.4 : 0.62;
+      const ok = () => {
+        const limit = foot ? foot.getBoundingClientRect().top - 6 : inEl.getBoundingClientRect().bottom - 6;
+        const els = [...inEl.querySelectorAll(':scope > *, .split > .col')].filter(c => c !== foot && !c.matches('.split, .cover-phones'));
+        if (Math.max(...els.map(c => c.getBoundingClientRect().bottom)) > limit) return false;
+        return !fig || fig.getBoundingClientRect().height >= inEl.clientHeight * need;
+      };
+      inEl.classList.remove('scroll');
+      // 截圖畫面：標題用一般大小，空間都給截圖
+      if (inEl.closest('.shot')) { inEl.style.setProperty('--z', '1'); return; }
+      // 字最小 0.98（iPhone 上約 13px）；再小就看不清楚，改成這一頁可以上下捲
+      const floor = inEl.closest('.cover, .back') ? 0.7 : 0.98;
+      for (let z = 1.3; z >= floor; z -= 0.02) {
+        inEl.style.setProperty('--z', z.toFixed(2));
+        if (ok()) return;
+      }
+      inEl.style.setProperty('--z', String(floor));
+      inEl.classList.add('scroll');
+    };
+    const fitAll = () => screens.forEach(p => fit(p.querySelector('.in')));
+    fitAll();
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitAll);
+
+    const current = () => Math.round(book.scrollLeft / book.clientWidth);
+    goTo = (i, smooth = true) => book.scrollTo({ left: Math.max(0, Math.min(nScreens - 1, i)) * book.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    step = d => goTo(current() + d);
+    const sync = () => {
+      const i = current();
+      count.textContent = `${i + 1} / ${nScreens}`;
+      prev.disabled = i <= 0;
+      next.disabled = i >= nScreens - 1;
+    };
+    book.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    sync();
+  } else {
+    // ── 電腦、橫拿的平板：兩頁並排，有翻紙動畫 ──
+    const cs = getComputedStyle(stage);
+    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    let h = availH, w = h * 0.7;
+    if (w * 2 > availW) { w = availW / 2; h = w / 0.7; }
+    w = Math.floor(w); h = Math.floor(h);
+    let pf;
+    try {
+      pf = new St.PageFlip(document.getElementById('book'), {
+        width: w, height: h, size: 'fixed',
+        showCover: true, usePortrait: false, autoSize: false,
+        maxShadowOpacity: 0.45, mobileScrollSupport: false, drawShadow: true, flippingTime: 700,
+      });
+      pf.loadFromHTML(pages);
+    } catch (err) { console.error(err); document.body.classList.add('flat'); return; }
+    goTo = i => pf.flip(i);
+    step = d => (d > 0 ? pf.flipNext() : pf.flipPrev());
+    const sync = () => {
+      const i = pf.getCurrentPageIndex();
+      count.textContent = `${i + 1} / ${total}`;
+      prev.disabled = i === 0;
+      next.disabled = i >= total - 2;
+    };
+    pf.on('flip', sync); sync();
+  }
+
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  document.getElementById('tocBtn').onclick = () => goTo(indexOf('toc'));
   // 目錄連結：只跳到那一章，不要同時被當成「點頁面翻頁」
   document.querySelectorAll('.toc a').forEach(a => {
     ['mousedown', 'touchstart', 'pointerdown'].forEach(t => a.addEventListener(t, e => e.stopPropagation()));
-    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pf.flip(indexOf(a.dataset.go)); });
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); goTo(indexOf(a.dataset.go)); });
   });
-  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') pf.flipNext(); if (e.key === 'ArrowLeft') pf.flipPrev(); });
-  setTimeout(() => { document.getElementById('hint').style.opacity = 0; }, 4000);
-  // xoay màn hình hoặc đổi kích thước nhiều: dựng lại cho vừa
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  setTimeout(() => { hint.style.opacity = 0; }, 3500);
+  // 轉方向或視窗大小改很多：重新排版
   let lastW = innerWidth, lastH = innerHeight;
-  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 80 || Math.abs(innerHeight - lastH) > 160) location.reload(); });
+  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 80 || Math.abs(innerHeight - lastH) > 200) location.reload(); });
 })();
 </script>
 
