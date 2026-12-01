@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Hướng dẫn dùng ứng dụng WQW: đăng ký, tìm giải, đóng phí, điểm danh, xem nhánh đấu, hạng và điểm. Lật từng trang như một cuốn sách.">
+<meta name="theme-color" content="#081710">
+<link rel="canonical" href="https://snipertour.com/huong-dan/">
+<meta property="og:type" content="book">
+<meta property="og:title" content="WQW · Sách hướng dẫn dành cho cơ thủ">
+<meta property="og:description" content="Hướng dẫn dùng ứng dụng WQW: đăng ký, tìm giải, đóng phí, điểm danh, xem nhánh đấu, hạng và điểm. Lật từng trang như một cuốn sách.">
+<meta property="og:url" content="https://snipertour.com/huong-dan/">
+<meta property="og:image" content="https://snipertour.com/huong-dan/img/cover.png">
+<meta property="og:image:width" content="1120">
+<meta property="og:image:height" content="1600">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/brand/icon_512.png">
+<title>WQW · Sách hướng dẫn dành cho cơ thủ</title>
+<style>
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 400; font-display: swap; src: url("fonts/BeVietnamPro-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 500; font-display: swap; src: url("fonts/BeVietnamPro-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 600; font-display: swap; src: url("fonts/BeVietnamPro-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 700; font-display: swap; src: url("fonts/BeVietnamPro-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Be Vietnam Pro"; font-weight: 800; font-display: swap; src: url("fonts/BeVietnamPro-ExtraBold.ttf") format("truetype"); }
+/* Sách lật trang: mỗi trang thiết kế ở khổ 560 × 800 (tỉ lệ 7:10), mọi kích thước tính theo đơn vị --px = 1/560 bề rộng trang,
+   nên trang luôn giữ nguyên bố cục dù hiển thị to hay nhỏ. Điện thoại: một trang; máy tính: hai trang mở như cuốn sách. */
+:root {
+  --desk: #050B08;
+  --page: #0C1C14;
+  --page-2: #10241A;
+  --card: #17301F;
+  --line: #2A4536;
+  --ink: #F2F6F3;
+  --ink-2: #B4C5BA;
+  --ink-3: #7A9283;
+  --green: #32E875;
+  --gold: #C9A45C;
+  --gold-soft: #E7CF96;
+  --red: #FF7A6B;
+  --f-ui: "Be Vietnam Pro", system-ui, sans-serif;
+  --f-num: "Be Vietnam Pro", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: radial-gradient(1200px 700px at 50% 30%, #0F2419, var(--desk) 70%);
+  color: var(--ink); font-family: var(--f-ui); overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ── khung đọc ── */
+.stage {
+  position: fixed; inset: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 64px) max(12px, env(safe-area-inset-left, 0px));
+  display: grid; place-items: center;
+}
+#book { margin: 0 auto; }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.bar button {
+  height: 40px; min-width: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  background: rgba(23,48,31,.9); border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600;
+}
+.bar button:hover { border-color: var(--gold); }
+.bar button:disabled { opacity: .35; cursor: default; }
+.count { font: 700 14px/1 var(--f-num); color: var(--ink-2); min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.hint { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--ink-3); pointer-events: none; transition: opacity .6s; z-index: 4; }
+
+/* ── trang ── */
+.page { background: var(--page); overflow: hidden; }
+.pg { width: 100%; height: 100%; container-type: inline-size; }
+.in {
+  --px: calc(100cqw / 560 * var(--z, 1));
+  position: relative; width: 100%; height: 100%;
+  padding: calc(34 * var(--px)) calc(34 * var(--px)) calc(46 * var(--px));
+  display: flex; flex-direction: column; gap: calc(16 * var(--px));
+  font-size: calc(14.5 * var(--px)); line-height: 1.62; color: var(--ink-2);
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.28), transparent 7%),
+    radial-gradient(calc(500 * var(--px)) calc(300 * var(--px)) at 100% 0%, rgba(50,232,117,.06), transparent 70%),
+    var(--page);
+}
+.page.--right .in, .page:nth-child(odd) .in { background:
+    linear-gradient(270deg, rgba(0,0,0,.22), transparent 6%),
+    radial-gradient(calc(500 * var(--px)) calc(300 * var(--px)) at 100% 0%, rgba(50,232,117,.06), transparent 70%),
+    var(--page); }
+.foot {
+  position: absolute; left: calc(34 * var(--px)); right: calc(34 * var(--px)); bottom: calc(18 * var(--px));
+  display: flex; justify-content: space-between; align-items: center;
+  font: 600 calc(10 * var(--px))/1 var(--f-num); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3);
+  border-top: 1px solid var(--line); padding-top: calc(9 * var(--px));
+}
+.foot b { color: var(--gold); font-size: calc(11 * var(--px)); letter-spacing: 0; }
+
+.kicker { font: 700 calc(10.5 * var(--px))/1.3 var(--f-num); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); display: flex; gap: calc(10 * var(--px)); align-items: center; }
+.kicker i { font-style: normal; color: transparent; -webkit-text-stroke: calc(1 * var(--px)) var(--gold); font: 800 calc(30 * var(--px))/1 var(--f-num); letter-spacing: 0; }
+h2 { margin: 0; font: 800 calc(28 * var(--px))/1.22 var(--f-ui); color: var(--ink); text-wrap: balance; }
+h3 { margin: 0; font: 700 calc(17 * var(--px))/1.35 var(--f-ui); color: var(--ink); }
+p { margin: 0; }
+strong { color: var(--ink); font-weight: 700; }
+.ui { display: inline-block; padding: 0 calc(6 * var(--px)); border-radius: calc(5 * var(--px)); background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: .92em; line-height: 1.55; white-space: nowrap; }
+.path { color: var(--ink); font-weight: 600; }
+.path i { font-style: normal; color: var(--gold); padding: 0 calc(3 * var(--px)); }
+code { font: 600 .9em var(--f-num); color: var(--gold-soft); }
+
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(254 * var(--px)); gap: calc(22 * var(--px)); align-items: start; }
+.col { display: flex; flex-direction: column; gap: calc(14 * var(--px)); min-width: 0; }
+
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(13 * var(--px)); counter-reset: s; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: calc(24 * var(--px)) 1fr; gap: calc(10 * var(--px)); }
+ol.steps li::before { content: counter(s); width: calc(24 * var(--px)); height: calc(24 * var(--px)); border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #062012; font: 800 calc(12 * var(--px))/1 var(--f-num); margin-top: calc(1 * var(--px)); }
+ul.dots { margin: 0; padding-left: 1.1em; display: grid; gap: calc(10 * var(--px)); }
+ul.dots li::marker { color: var(--gold); }
+
+.note { padding: calc(13 * var(--px)) calc(15 * var(--px)); border-radius: calc(10 * var(--px)); background: rgba(201,164,92,.09); border: 1px solid rgba(201,164,92,.35); font-size: calc(13.5 * var(--px)); line-height: 1.55; }
+.note b.k { display: inline-block; font: 800 calc(9.5 * var(--px))/1 var(--f-num); letter-spacing: .1em; color: #1B1406; background: var(--gold); border-radius: calc(3 * var(--px)); padding: calc(4 * var(--px)) calc(5 * var(--px)); margin-right: calc(6 * var(--px)); vertical-align: calc(1 * var(--px)); }
+.note.warn { background: rgba(255,122,107,.08); border-color: rgba(255,122,107,.38); }
+.note.warn b.k { background: var(--red); }
+
+.phone { margin: 0; border-radius: calc(26 * var(--px)); padding: calc(7 * var(--px)); background: linear-gradient(160deg, #2D3A33, #0B110E 55%, #26332C); box-shadow: 0 0 0 1px #3A4A41, 0 calc(18 * var(--px)) calc(36 * var(--px)) calc(-12 * var(--px)) rgba(0,0,0,.8); }
+.phone img { display: block; width: 100%; aspect-ratio: 780 / 1688; object-fit: cover; border-radius: calc(20 * var(--px)); background: var(--page-2); }
+.cap { margin-top: calc(8 * var(--px)); text-align: center; font-size: calc(11 * var(--px)); color: var(--ink-3); }
+
+.cards { display: grid; gap: calc(12 * var(--px)); }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: calc(11 * var(--px)); padding: calc(16 * var(--px)) calc(18 * var(--px)); display: grid; gap: calc(6 * var(--px)); font-size: calc(14 * var(--px)); line-height: 1.55; }
+.card h3 { font-size: calc(16 * var(--px)); display: flex; align-items: center; gap: calc(8 * var(--px)); }
+.card .tag { font: 700 calc(10 * var(--px))/1 var(--f-num); color: var(--green); letter-spacing: .06em; }
+.card .val { color: var(--green); font: 800 calc(22 * var(--px))/1.2 var(--f-num); }
+.card svg { width: calc(18 * var(--px)); height: calc(18 * var(--px)); color: var(--green); flex: none; }
+
+.flow { display: grid; gap: calc(10 * var(--px)); }
+.flow .st { display: grid; grid-template-columns: calc(38 * var(--px)) 1fr; gap: calc(14 * var(--px)); align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: calc(11 * var(--px)); padding: calc(16 * var(--px)) calc(16 * var(--px)); }
+.flow .ic { width: calc(38 * var(--px)); height: calc(38 * var(--px)); border-radius: 50%; display: grid; place-items: center; font: 800 calc(14 * var(--px))/1 var(--f-num); background: rgba(50,232,117,.14); color: var(--green); }
+.flow .arrow { text-align: center; color: var(--ink-3); font-size: calc(14 * var(--px)); line-height: 1; }
+.flow .fork { display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--px)); }
+.flow .ok { border-color: rgba(50,232,117,.45); }
+.flow .no { border-color: rgba(255,122,107,.45); }
+.flow .no .ic { background: rgba(255,122,107,.14); color: var(--red); }
+
+.ladder { display: grid; grid-template-columns: repeat(10, 1fr); gap: calc(4 * var(--px)); align-items: end; }
+.rung { text-align: center; min-height: 0; border-radius: calc(7 * var(--px)) calc(7 * var(--px)) calc(3 * var(--px)) calc(3 * var(--px)); padding: calc(8 * var(--px)) 0 calc(6 * var(--px)); font: 800 calc(15 * var(--px))/1 var(--f-ui); color: #08130D; }
+.rung small { display: block; margin-top: calc(5 * var(--px)); font: 700 calc(8.5 * var(--px))/1 var(--f-num); opacity: .75; }
+.ladder-cap { display: flex; justify-content: space-between; font-size: calc(10.5 * var(--px)); color: var(--ink-3); }
+
+/* bìa */
+.cover .in { padding: calc(48 * var(--px)) calc(40 * var(--px)); background:
+  radial-gradient(calc(700 * var(--px)) calc(420 * var(--px)) at 90% -5%, rgba(50,232,117,.16), transparent 60%),
+  radial-gradient(calc(600 * var(--px)) calc(400 * var(--px)) at 0% 105%, rgba(201,164,92,.18), transparent 60%),
+  linear-gradient(180deg, #0F2A1C, #07130D); }
+.brand { display: flex; align-items: center; gap: calc(10 * var(--px)); font: 800 calc(20 * var(--px))/1 var(--f-ui); letter-spacing: .2em; }
+.brand svg { width: calc(30 * var(--px)); height: calc(30 * var(--px)); }
+.cover h1 { margin: calc(18 * var(--px)) 0 0; font: 800 calc(40 * var(--px))/1.1 var(--f-ui); color: var(--ink); }
+.cover h1 em { font-style: normal; color: var(--gold-soft); display: block; }
+.cover .lede { font-size: calc(14 * var(--px)); max-width: 30em; }
+.cover-phones { flex: 1; display: flex; justify-content: center; align-items: center; min-height: 0; }
+.cover-phones .phone { width: calc(190 * var(--px)); }
+.cover-phones .phone:first-child { transform: rotate(-6deg) translateY(calc(14 * var(--px))); margin-right: calc(-26 * var(--px)); z-index: 1; }
+.cover-phones .phone:last-child { transform: rotate(5deg); }
+.meta { display: flex; flex-wrap: wrap; gap: calc(6 * var(--px)) calc(18 * var(--px)); font: 600 calc(10.5 * var(--px))/1.4 var(--f-num); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.meta b { color: var(--ink-2); }
+
+/* mục lục */
+.toc { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(2 * var(--px)); }
+.toc a { display: grid; grid-template-columns: calc(38 * var(--px)) 1fr auto; align-items: baseline; gap: calc(6 * var(--px)); padding: calc(13 * var(--px)) calc(10 * var(--px)); border-radius: calc(8 * var(--px)); color: var(--ink); text-decoration: none; font-size: calc(17 * var(--px)); border-bottom: 1px solid var(--line); }
+.toc a:hover { background: var(--card); }
+.toc .n { font: 800 calc(12 * var(--px))/1 var(--f-num); color: var(--gold); }
+.toc .pn { font: 700 calc(12 * var(--px))/1 var(--f-num); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* bìa sau */
+.back .in { justify-content: center; text-align: center; align-items: center; gap: calc(18 * var(--px)); background: linear-gradient(180deg, #0F2A1C, #07130D); }
+.back .credits { font-size: calc(10.5 * var(--px)); line-height: 1.6; color: var(--ink-3); text-align: left; max-width: calc(460 * var(--px)); }
+
+/* chế độ in / không tải được thư viện: các trang xếp dọc */
+body.flat { overflow: auto; }
+body.flat .stage { position: static; display: block; padding: 0; }
+body.flat .bar, body.flat .hint { display: none; }
+body.flat #book { width: 100%; display: grid; gap: 16px; justify-content: center; grid-template-columns: min(560px, 100%); padding: 16px max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px)); }
+body.flat .page { width: 100%; aspect-ratio: 560 / 800; }
+@media print {
+  @page { size: 148mm 211.4mm; margin: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.flat #book { display: block; padding: 0; }
+  body.flat .page { width: 148mm; height: 211.4mm; aspect-ratio: auto; break-after: page; }
+  /* PDF 不支援旋轉加陰影，會畫出黑色方塊 */
+  .phone { box-shadow: none; }
+  .cover-phones .phone:first-child, .cover-phones .phone:last-child { transform: none; margin-right: calc(14 * var(--px)); }
+}
+@media (prefers-reduced-motion: reduce) { .hint { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="stage">
+<div id="book">
+
+  <!-- 1 bìa -->
+  <div class="page cover" data-density="hard"><div class="pg"><div class="in">
+    <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="#32E875" stroke-width="3.2"/><circle cx="17" cy="17" r="4.6" fill="#32E875"/><path d="M17 1v6M17 27v6M1 17h6M27 17h6" stroke="#32E875" stroke-width="3.2" stroke-linecap="round"/></svg>WQW</div>
+    <h1>Sách hướng dẫn<em>dành cho cơ thủ</em></h1>
+    <p class="lede">Đăng ký tài khoản, tìm giải, đóng phí, điểm danh, xem nhánh đấu và tích lũy hạng, điểm. Từng bước theo đúng màn hình ứng dụng.</p>
+    <div class="cover-phones" aria-hidden="true">
+      <div class="phone"><img src="img/home.png" alt=""></div>
+      <div class="phone"><img src="img/detail.png" alt=""></div>
+    </div>
+    <div class="meta"><span>Phiên bản <b>1.0.24</b></span><span>12/2026</span><span><b>Android · iPhone</b></span><span><b>8 bi · 9 bi · 10 bi</b></span></div>
+  </div></div></div>
+
+  <!-- 2 mục lục -->
+  <div class="page" id="toc"><div class="pg"><div class="in">
+    <div class="kicker">Mục lục</div>
+    <h2>Trong cuốn sách này</h2>
+    <ol class="toc">
+      <li><a href="#c1" data-go="c1"><span class="n">01</span><span>Đăng ký và đăng nhập</span><span class="pn"></span></a></li>
+      <li><a href="#c2" data-go="c2"><span class="n">02</span><span>Trang chủ</span><span class="pn"></span></a></li>
+      <li><a href="#c3" data-go="c3"><span class="n">03</span><span>Tìm giải đấu</span><span class="pn"></span></a></li>
+      <li><a href="#c4" data-go="c4"><span class="n">04</span><span>Đăng ký giải và thanh toán</span><span class="pn"></span></a></li>
+      <li><a href="#c5" data-go="c5"><span class="n">05</span><span>Ngày thi đấu</span><span class="pn"></span></a></li>
+      <li><a href="#c6" data-go="c6"><span class="n">06</span><span>Hạng và điểm trình độ</span><span class="pn"></span></a></li>
+      <li><a href="#c7" data-go="c7"><span class="n">07</span><span>Điểm tích lũy và bảng xếp hạng</span><span class="pn"></span></a></li>
+      <li><a href="#c8" data-go="c8"><span class="n">08</span><span>Trang cá nhân và danh hiệu</span><span class="pn"></span></a></li>
+      <li><a href="#c9" data-go="c9"><span class="n">09</span><span>Thách đấu</span><span class="pn"></span></a></li>
+      <li><a href="#c10" data-go="c10"><span class="n">10</span><span>Cài đặt và hỗ trợ</span><span class="pn"></span></a></li>
+      <li><a href="#c11" data-go="c11"><span class="n">11</span><span>Thông báo thường gặp</span><span class="pn"></span></a></li>
+    </ol>
+    <div class="foot"><span>Mục lục</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 3 -->
+  <div class="page" id="c1"><div class="pg"><div class="in">
+    <div class="kicker"><i>01</i>Đăng ký và đăng nhập</div>
+    <h2>Tạo tài khoản lần đầu</h2>
+    <div class="split">
+      <div class="col">
+        <p>Mỗi số điện thoại là một tài khoản, dùng cho mọi CLB đối tác trên toàn quốc.</p>
+        <ol class="steps">
+          <li><span>Trên trang đăng nhập, chọn <span class="ui">Đăng ký</span> hoặc <span class="ui">Tạo tài khoản cơ thủ</span>.</span></li>
+          <li><span>Nhập số điện thoại (bắt đầu bằng 0). <strong>Mã xác minh gửi qua Zalo.</strong></span></li>
+          <li><span>Nhập mã 6 số, <strong>hiệu lực 2 phút</strong>. Sau 60 giây có thể gửi lại.</span></li>
+          <li><span>Đặt mật khẩu <strong>tối thiểu 8 ký tự</strong>. Lần sau chỉ cần số điện thoại + mật khẩu.</span></li>
+        </ol>
+        <div class="note"><b class="k">LƯU Ý</b>Báo “chưa có tài khoản Zalo” nghĩa là số này chưa dùng Zalo. Hãy đăng ký Zalo trước hoặc dùng số khác.</div>
+      </div>
+      <figure class="phone"><img src="img/login.png" alt="Trang đăng nhập"></figure>
+    </div>
+    <div class="foot"><span>Đăng ký và đăng nhập</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 4 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.07">
+    <div class="kicker">Đăng ký và đăng nhập</div>
+    <h2>Các cách đăng nhập khác</h2>
+    <div class="cards">
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v12H7l-3 3z"/></svg>Đăng nhập bằng Zalo</h3><p>Bấm nút Zalo và đồng ý cấp quyền. Lần đầu xác minh số điện thoại một lần để liên kết; các lần sau chỉ cần một chạm.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3c0 2-1.6 3.6-3.4 3.6C12.4 4.7 14 3 16 3M12.6 7.6c1 0 2.3-1 3.7-1 2.4 0 3.4 1.7 3.4 1.7S17.8 9.3 17.8 12c0 3 2.7 4 2.7 4s-1.9 5-4.4 5c-1.3 0-1.8-.8-3.4-.8S10.6 21 9.4 21C7 21 4 16.4 4 12.4 4 8.6 6.5 6.7 8.8 6.7c1.4 0 2.6.9 3.8.9"/></svg>Đăng nhập bằng Apple</h3><p>Chỉ có trên iPhone, giống Zalo: lần đầu cần liên kết số điện thoại.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5m-3 8V7a3 3 0 0 1 6 0v3z"/></svg>Quên mật khẩu</h3><p>Bấm <span class="ui">Quên mật khẩu?</span> và đặt lại bằng mã gửi qua Zalo.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m6.9 6h-3a15 15 0 0 0-1.3-3.9A8 8 0 0 1 18.9 8M12 4a13 13 0 0 1 1.9 4h-3.8A13 13 0 0 1 12 4M4.3 14a8 8 0 0 1 0-4h3.4a17 17 0 0 0 0 4zm.8 2h3a15 15 0 0 0 1.3 3.9A8 8 0 0 1 5.1 16M8 8H5.1a8 8 0 0 1 4.3-3.9A15 15 0 0 0 8 8m4 12a13 13 0 0 1-1.9-4h3.8A13 13 0 0 1 12 20m2.3-6H9.7a15 15 0 0 1 0-4h4.6a15 15 0 0 1 0 4m.3 5.9A15 15 0 0 0 16 16h3a8 8 0 0 1-4.4 3.9M16.3 14a17 17 0 0 0 0-4h3.4a8 8 0 0 1 0 4z"/></svg>Đổi ngôn ngữ</h3><p>Ứng dụng mặc định tiếng Việt. Nút ở góc trên bên phải trang đăng nhập đổi sang <span class="ui">繁體中文</span> hoặc <span class="ui">English</span>.</p></div>
+    </div>
+    <div class="note">Hệ thống tự kiểm tra bạn không phải người máy. Nếu báo lỗi, hãy tắt VPN hoặc chặn quảng cáo, đổi mạng rồi thử lại.</div>
+    <div class="foot"><span>Đăng ký và đăng nhập</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 5 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Đăng ký và đăng nhập</div>
+    <h2>Thiết lập hồ sơ</h2>
+    <div class="split">
+      <div class="col">
+        <ol class="steps">
+          <li><span><strong>Ảnh đại diện</strong>: bấm biểu tượng máy ảnh (đổi sau được).</span></li>
+          <li><span><strong>Tên hiển thị</strong>: tối đa 30 ký tự; không chứa số điện thoại, đường link, từ thô tục.</span></li>
+          <li><span><strong>Khu vực</strong>: chọn 1 trong 34 tỉnh, thành; bảng xếp hạng tính theo khu vực.</span></li>
+          <li><span><strong>Khai báo hạng</strong> hiện tại (I đến CN) để quản trị viên duyệt.</span></li>
+        </ol>
+        <p>Tiếp theo là màn hình “Trước khi bắt đầu”: điền <strong>năm sinh</strong> (từ 16 tuổi, chỉ điền một lần) và hai lựa chọn dữ liệu sử dụng, quảng cáo cá nhân hóa, <strong>mặc định đều tắt</strong>.</p>
+      </div>
+      <figure class="phone"><img src="img/setup.png" alt="Thiết lập hồ sơ"></figure>
+    </div>
+    <div class="foot"><span>Đăng ký và đăng nhập</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 6 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.06">
+    <div class="kicker">Đăng ký và đăng nhập</div>
+    <h2>Xác minh hạng</h2>
+    <p>Phải có hạng được xác minh mới đăng ký được <strong>giải chính thức</strong>. Có hai cách, đạt một cách là đủ.</p>
+    <div class="flow">
+      <div class="st"><span class="ic">1</span><div><h3>Khai báo hạng trong ứng dụng</h3>Chọn hạng khi thiết lập hồ sơ, hoặc trong mục Tôi.</div></div>
+      <div class="arrow">↓</div>
+      <div class="st"><span class="ic">2</span><div><h3>Chờ quản trị viên duyệt</h3>Trong lúc chờ vẫn xem giải, thách đấu được.</div></div>
+      <div class="arrow">↓</div>
+      <div class="fork">
+        <div class="st ok"><span class="ic">✓</span><div><h3>Được duyệt</h3>Có điểm trình độ khởi đầu, đăng ký giải được.</div></div>
+        <div class="st no"><span class="ic">✕</span><div><h3>Bị từ chối</h3>Có lý do kèm theo; khai báo lại trong mục Tôi.</div></div>
+      </div>
+    </div>
+    <div class="note"><b class="k">CÁCH 2</b>Đến CLB đối tác, nhân viên xác minh trực tiếp và chụp ảnh lưu hồ sơ.</div>
+    <div class="foot"><span>Đăng ký và đăng nhập</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 7 -->
+  <div class="page" id="c2"><div class="pg"><div class="in">
+    <div class="kicker"><i>02</i>Trang chủ</div>
+    <h2>Trên trang chủ có gì</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li><strong>Dòng chào</strong>: tên, hạng và <strong>trạng thái</strong>. Bấm cây bút để chọn tâm trạng (🎯 Tìm đối thủ, 🔥 Tay đang nóng…) và viết một câu, tối đa 30 ký tự.</li>
+          <li><strong>Thẻ điểm</strong>: điểm tích lũy mùa này, thứ hạng, huy hiệu hạng. Bấm để xem chi tiết.</li>
+          <li><strong>Giải đấu nổi bật</strong>: giải được BTC đề cử.</li>
+          <li><strong>Giải bạn đã đăng ký</strong>: ngày, CLB, đã đóng phí chưa.</li>
+          <li><strong>Chuông</strong> góc trên: thông báo gọi vào bàn, kết quả duyệt, tin tức.</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/home.png" alt="Trang chủ"></figure>
+    </div>
+    <div class="foot"><span>Trang chủ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 8 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.15">
+    <div class="kicker">Trang chủ</div>
+    <h2>Bốn thẻ ở thanh dưới cùng</h2>
+    <div class="cards two">
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>Trang chủ</h3><p>Điểm, hạng, giải nổi bật, giải đã đăng ký.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.6 5 5 5 0 0 1-3.4 2.8V18h3v3H8v-3h3v-2.2A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V5h4zm-2 4v1a3 3 0 0 0 2 2.8V7zm14 0h-2v3.8A3 3 0 0 0 19 8z"/></svg>Giải đấu</h3><p>Tìm kiếm, lọc mọi giải trên toàn quốc.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20V12h4v8zm6 0V4h4v16zm6 0v-6h4v6z"/></svg>Điểm</h3><p>Bảng điểm tích lũy mùa này và bảng điểm trình độ.</p></div>
+      <div class="card"><h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9m0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5"/></svg>Tôi</h3><p>Hồ sơ, giải đã đăng ký, thành tích, danh hiệu, cài đặt.</p></div>
+    </div>
+    <h3>Hiệu ứng lễ hội</h3>
+    <p>Vào dịp lễ, trang chủ đổi sang khung cảnh lễ hội, ví dụ tuyết rơi dịp Giáng sinh. Muốn tắt, vào <span class="path">Cài đặt<i>›</i>Hiệu ứng lễ hội</span>.</p>
+    <h3>Giờ Việt Nam</h3>
+    <p>Mọi ngày giờ trong ứng dụng đều là <strong>giờ Việt Nam (GMT+7)</strong>, kể cả khi điện thoại đặt múi giờ khác.</p>
+    <div class="foot"><span>Trang chủ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 9 -->
+  <div class="page" id="c3"><div class="pg"><div class="in">
+    <div class="kicker"><i>03</i>Tìm giải đấu</div>
+    <h2>Tìm kiếm và bộ lọc</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li><strong>Ô tìm kiếm</strong>: tên giải hoặc CLB, không cần gõ dấu.</li>
+          <li><strong>Nội dung</strong>: Tất cả, 9 bi, 8 bi, 10 bi.</li>
+          <li><strong>Khu vực</strong>: tỉnh/thành rồi đến khu vực, ví dụ TP. Hồ Chí Minh › Quận 1.</li>
+          <li><strong>Hạng</strong>: chỉ hiện giải mở cho hạng đó; hạng của bạn có chữ “Của tôi”.</li>
+          <li>Hai nút bên phải: dạng <strong>danh sách</strong> hoặc <strong>lịch</strong>.</li>
+        </ul>
+        <div class="cards">
+          <div class="card"><span class="tag">ĐANG NHẬN ĐĂNG KÝ</span>Bấm Đăng ký; hết suất thì vào danh sách chờ.</div>
+          <div class="card"><span class="tag">ĐANG THI ĐẤU</span>Xem nhánh đấu, tỉ số trực tiếp.</div>
+        </div>
+      </div>
+      <figure class="phone"><img src="img/tournaments.png" alt="Khám phá giải đấu"></figure>
+    </div>
+    <div class="foot"><span>Tìm giải đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 10 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Tìm giải đấu</div>
+    <h2>Đọc trang chi tiết giải</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li><strong>Ngày</strong>: giải có thể kéo dài nhiều ngày (bắt đầu – kết thúc).</li>
+          <li><strong>Địa điểm</strong>: bấm để chỉ đường bằng Google Maps.</li>
+          <li><strong>Liên hệ BTC</strong>: gọi điện hoặc mở Zalo.</li>
+          <li><strong>Thể thức</strong>: nội dung, loại kép hay loại trực tiếp, chạm mấy.</li>
+          <li><strong>Tiền bàn</strong>: nếu có thu, quy định là “người thua trả”.</li>
+          <li><strong>Tổng giải thưởng</strong>: luôn có <strong>hai người đồng hạng ba</strong>.</li>
+        </ul>
+        <p><span class="ui">Lưu</span> để lưu giải, <span class="ui">Chia sẻ</span> để gửi link qua Zalo, Facebook.</p>
+      </div>
+      <figure class="phone"><img src="img/detail.png" alt="Chi tiết giải"></figure>
+    </div>
+    <div class="foot"><span>Tìm giải đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 11 -->
+  <div class="page" id="c4"><div class="pg"><div class="in">
+    <div class="kicker"><i>04</i>Đăng ký giải và thanh toán</div>
+    <h2>Ba bước đăng ký</h2>
+    <div class="split">
+      <div class="col">
+        <ol class="steps">
+          <li><span>Bấm <span class="ui">Đăng ký ngay</span> trên trang chi tiết giải.</span></li>
+          <li><span><strong>Thông tin</strong>: kiểm tra tên, hạng, nội dung; có thể thêm người liên hệ khẩn cấp. Tích đồng ý điều lệ giải, bấm <span class="ui">Tiếp tục</span>.</span></li>
+          <li><span><strong>Thanh toán</strong>: chọn hình thức giải này mở.</span></li>
+          <li><span><strong>Hoàn tất</strong>: nhận số báo danh (ví dụ SN-0027) và thẻ điểm danh.</span></li>
+        </ol>
+        <div class="note">Hết suất? Cơ thủ đủ điều kiện vào <strong>danh sách chờ</strong>; khi có người hủy, BTC chọn người bổ sung.</div>
+      </div>
+      <figure class="phone"><img src="img/register.png" alt="Đăng ký giải"></figure>
+    </div>
+    <div class="foot"><span>Đăng ký giải và thanh toán</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 12 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.13">
+    <div class="kicker">Đăng ký giải và thanh toán</div>
+    <h2>Điều kiện: phải qua cả ba bước</h2>
+    <div class="flow">
+      <div class="st"><span class="ic">1</span><div><h3>Đã xác minh</h3>Hạng khai báo đã được duyệt, hoặc đã được CLB xác minh trực tiếp.</div></div>
+      <div class="st"><span class="ic">2</span><div><h3>Hạng không cao hơn giải</h3>Hạng thấp được đăng ký giải hạng cao hơn (ví dụ hạng I đăng ký giải E+F); hạng cao không được đăng ký giải hạng thấp hơn.</div></div>
+      <div class="st"><span class="ic">3</span><div><h3>Điểm hiệu lực chưa vượt</h3>Điểm hiệu lực phải thấp hơn điểm tối thiểu của hạng ngay trên hạng cao nhất của giải. Chặn người cố tình thua cho tụt điểm.</div></div>
+    </div>
+    <p>Nếu không đạt, màn hình ghi rõ bạn vướng ở bước nào, cho cả cơ thủ và nhân viên CLB.</p>
+    <div class="foot"><span>Đăng ký giải và thanh toán</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 13 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Đăng ký giải và thanh toán</div>
+    <h2>Hình thức thanh toán</h2>
+    <p>Lệ phí chuyển thẳng cho CLB tổ chức, WQW không giữ tiền.</p>
+    <div class="cards">
+      <div class="card"><h3>Đóng tại CLB</h3><p>Trả tại quầy ngày thi đấu; nhân viên tích “Đã đóng phí”.</p></div>
+      <div class="card"><h3>Chuyển khoản ngân hàng</h3><p>Quét mã VietQR có sẵn số tiền và nội dung, chuyển xong bấm <span class="ui">Tôi đã chuyển khoản</span>. Nhân viên thấy tiền vào mới xác nhận.</p></div>
+      <div class="card"><h3>QR chuyển khoản tự xác nhận</h3><p>Quét QR trên trang thanh toán; xong tự chuyển sang “Đã đóng phí”.</p></div>
+      <div class="card"><h3>MoMo</h3><p>Thanh toán trong ứng dụng MoMo; xong tự chuyển sang “Đã đóng phí”.</p></div>
+    </div>
+    <div class="note warn"><b class="k">CHÚ Ý</b><strong>Giữ nguyên nội dung chuyển khoản như dòng chữ đỏ</strong>, ví dụ <code>SN0007 NGUYEN VAN MINH</code>. BTC dựa vào đó để biết ai đã trả. Link thanh toán hiệu lực 15 phút.</div>
+    <div class="foot"><span>Đăng ký giải và thanh toán</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 14 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.18">
+    <div class="kicker">Đăng ký giải và thanh toán</div>
+    <h2>Hủy đăng ký và hoàn tiền</h2>
+    <div class="flow">
+      <div class="st"><span class="ic">⏱</span><div><h3>Trước hạn đăng ký</h3>Tự hủy trong <span class="path">Tôi<i>›</i>Giải đã đăng ký</span>.</div></div>
+      <div class="st"><span class="ic">☎</span><div><h3>Sau hạn đăng ký</h3>Liên hệ BTC để hủy. Đã chuyển khoản ngân hàng cũng liên hệ BTC.</div></div>
+      <div class="st"><span class="ic">↺</span><div><h3>Đã trả online mà bị hủy</h3>Tự hủy, BTC xóa hoặc giải bị hủy: giao dịch chuyển sang “Chờ hoàn tiền”. CLB chuyển trả lại, xong hiện “Đã hoàn tiền”.</div></div>
+    </div>
+    <div class="note">Xem lại mọi giao dịch trong <span class="path">Tôi<i>›</i>Lịch sử thanh toán</span>.</div>
+    <div class="foot"><span>Đăng ký giải và thanh toán</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 15 -->
+  <div class="page" id="c5"><div class="pg"><div class="in">
+    <div class="kicker"><i>05</i>Ngày thi đấu</div>
+    <h2>Xuất trình thẻ điểm danh</h2>
+    <div class="split">
+      <div class="col">
+        <ol class="steps">
+          <li><span>Vào <span class="path">Tôi<i>›</i>Giải đã đăng ký</span>, mở thẻ điểm danh.</span></li>
+          <li><span>Đến CLB, đưa <strong>mã QR</strong> cho nhân viên quét.</span></li>
+          <li><span>Chỉ cơ thủ <strong>đã có mặt</strong> mới được xếp vào nhánh đấu. Hãy điểm danh trước giờ khai cuộc.</span></li>
+        </ol>
+        <p>Thẻ có số báo danh, ngày, địa điểm, trạng thái đóng phí. Bấm <span class="ui">Thêm vào lịch</span> để lưu vào lịch điện thoại.</p>
+      </div>
+      <figure class="phone"><img src="img/ticket.png" alt="Thẻ điểm danh"></figure>
+    </div>
+    <div class="foot"><span>Ngày thi đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 16 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Ngày thi đấu</div>
+    <h2>Nhánh đấu</h2>
+    <div class="split">
+      <div class="col">
+        <p>Vào thẻ <span class="ui">Lịch thi đấu</span> của giải. Vuốt trái phải để đổi vòng; <strong>trận của bạn có viền xanh</strong>.</p>
+        <ul class="dots">
+          <li><strong>Hạt giống</strong> theo điểm trình độ, người mạnh không gặp nhau sớm.</li>
+          <li><strong>Loại kép</strong>: đầu giải thua một trận vẫn còn cơ hội; còn một nửa thì đánh loại trực tiếp.</li>
+          <li><strong>Chấp</strong>: hơn một hạng chấp một ván. Giải G+H+I chạm 7: G chạm 7, H chạm 6, I chạm 5.</li>
+        </ul>
+        <div class="note">Ghi “Vòng 1 do Ban tổ chức xếp thủ công” nghĩa là BTC đã chỉnh cặp đấu vòng 1, hệ thống có lưu lại.</div>
+      </div>
+      <figure class="phone"><img src="img/bracket.png" alt="Nhánh đấu"></figure>
+    </div>
+    <div class="foot"><span>Ngày thi đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 17 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Ngày thi đấu</div>
+    <h2>Gọi vào bàn và tỉ số</h2>
+    <div class="split">
+      <div class="col">
+        <p>Đến lượt và có bàn trống, hệ thống <strong>gửi thông báo</strong> cho bạn và đối thủ vào bàn số mấy. Hãy bật thông báo.</p>
+        <p>Bấm vào trận để xem tỉ số trực tiếp, số bàn, thời gian. Tỉ số do nhân viên CLB ghi.</p>
+        <h3>Khiếu nại tỉ số</h3>
+        <p>Nhân viên xác nhận là chốt. Thấy ghi sai, bấm <span class="ui">Khiếu nại tỉ số</span> <strong>trong 24 giờ</strong> sau trận và ghi lý do. Đang khiếu nại thì trận chưa được tính điểm.</p>
+      </div>
+      <figure class="phone"><img src="img/match.png" alt="Tỉ số trực tiếp"></figure>
+    </div>
+    <div class="foot"><span>Ngày thi đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 18 -->
+  <div class="page" id="c6"><div class="pg"><div class="in">
+    <div class="kicker"><i>06</i>Hạng và điểm trình độ</div>
+    <h2>Mười hạng</h2>
+    <p>Từ yếu đến mạnh, <strong>ba nội dung dùng chung một hạng</strong>, mỗi hạng rộng 300 điểm. CN là Chuyên nghiệp.</p>
+    <div class="ladder" role="img" aria-label="Hạng I đến CN">
+      <div class="rung" style="background:#A86B3C;height:calc(54 * var(--px))">I<small>0</small></div>
+      <div class="rung" style="background:#BC7E4A;height:calc(65 * var(--px))">H<small>900</small></div>
+      <div class="rung" style="background:#AEB6BA;height:calc(76 * var(--px))">G<small>1200</small></div>
+      <div class="rung" style="background:#C9D0D3;height:calc(86 * var(--px))">F<small>1500</small></div>
+      <div class="rung" style="background:#C9A45C;height:calc(97 * var(--px))">E<small>1800</small></div>
+      <div class="rung" style="background:#E0BF73;height:calc(108 * var(--px))">D<small>2100</small></div>
+      <div class="rung" style="background:#BFD3D6;height:calc(119 * var(--px))">C<small>2400</small></div>
+      <div class="rung" style="background:#D6E4E6;height:calc(130 * var(--px))">B<small>2700</small></div>
+      <div class="rung" style="background:#EDF4F5;height:calc(140 * var(--px))">A<small>3000</small></div>
+      <div class="rung" style="background:linear-gradient(180deg,#E7CF96,#C9A45C);height:calc(151 * var(--px))">CN<small>3300</small></div>
+    </div>
+    <div class="ladder-cap"><span>Yếu hơn</span><span>Số dưới = điểm tối thiểu</span><span>Chuyên nghiệp</span></div>
+    <h3>Điểm trình độ</h3>
+    <ul class="dots">
+      <li>8 bi, 9 bi, 10 bi <strong>tính riêng</strong>; khởi đầu ở giữa hạng được xác minh (hạng H từ 1050).</li>
+      <li>Thắng người mạnh hơn được cộng nhiều, thua người yếu hơn bị trừ nhiều; ván chấp cũng được tính.</li>
+      <li>15 trận đầu là tạm tính, điểm biến động mạnh hơn.</li>
+      <li><strong>Không tính</strong>: thách đấu, miễn đấu, bỏ cuộc, trận đang khiếu nại.</li>
+    </ul>
+    <div class="foot"><span>Hạng và điểm trình độ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 19 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.09">
+    <div class="kicker">Hạng và điểm trình độ</div>
+    <h2>Lên hạng: hai con đường</h2>
+    <div class="cards">
+      <div class="card"><span class="tag">CON ĐƯỜNG 1 · VÔ ĐỊCH</span><h3>3 lần vô địch ở hạng hiện tại</h3><p>Mỗi giải có ít nhất 32 người thực sự thi đấu. Lên một hạng, số lần vô địch về 0.</p></div>
+      <div class="card"><span class="tag">CON ĐƯỜNG 2 · ĐIỂM TRÌNH ĐỘ</span><h3>3 trận liên tiếp đạt mức hạng trên</h3><p>Một nội dung đã đánh đủ 15 trận, 3 trận liên tiếp có điểm sau trận đều từ mức tối thiểu của hạng cao hơn trở lên. Lên đến hạng ứng với điểm thấp nhất trong 3 trận, có thể lên nhiều hạng một lần.</p></div>
+    </div>
+    <ul class="dots">
+      <li><strong>Chỉ lên, không xuống</strong>: thua chỉ giảm điểm, hạng không bị hạ.</li>
+      <li><strong>Không lên hạng giữa giải</strong>: có hiệu lực khi cả giải kết thúc, lý do ghi trên trang cá nhân.</li>
+    </ul>
+    <div class="note"><b class="k">ĐIỂM HIỆU LỰC</b>= số lớn hơn giữa điểm hiện tại và “điểm cao nhất 90 ngày trừ 50”. Đăng ký và chấp đều dựa vào điểm này, cố tình thua cũng không được lợi.</div>
+    <div class="foot"><span>Hạng và điểm trình độ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 20 -->
+  <div class="page" id="c7"><div class="pg"><div class="in">
+    <div class="kicker"><i>07</i>Điểm tích lũy và bảng xếp hạng</div>
+    <h2>Bảng xếp hạng</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li>Chuyển giữa <span class="ui">Bảng điểm tích lũy</span> và <span class="ui">Bảng điểm trình độ</span>.</li>
+          <li>Lọc theo <strong>nội dung</strong>, <strong>khu vực</strong>, <strong>hạng</strong>.</li>
+          <li>▲ +2 / ▼ −1: thay đổi so với 7 ngày trước.</li>
+          <li>Khung vàng dưới cùng là <strong>hạng của bạn</strong>.</li>
+          <li>Tìm người bằng tên hoặc mã hội viên (VN 482915).</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/rankings.png" alt="Bảng xếp hạng"></figure>
+    </div>
+    <div class="foot"><span>Điểm tích lũy và bảng xếp hạng</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 21 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Điểm tích lũy và bảng xếp hạng</div>
+    <h2>Điểm tích lũy theo mùa</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li>Chỉ <strong>giải chính thức</strong> mới có, theo thứ hạng và quy mô giải; thách đấu không có.</li>
+          <li><strong>Một mùa ba tháng</strong> (1–3, 4–6, 7–9, 10–12), mỗi mùa bắt đầu từ 0.</li>
+          <li>Cập nhật khi cả giải kết thúc; bị loại cùng vòng thì cùng thứ hạng.</li>
+          <li>Cuối mùa, <strong>top 10</strong> mỗi khu vực nhận danh hiệu mùa giải, giữ vĩnh viễn.</li>
+        </ul>
+        <p>Bấm <span class="ui">Quy tắc tính điểm</span> để xem thời gian mùa và điểm của từng cấp giải.</p>
+      </div>
+      <figure class="phone"><img src="img/points-rules.png" alt="Quy tắc tính điểm"></figure>
+    </div>
+    <div class="foot"><span>Điểm tích lũy và bảng xếp hạng</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 22 -->
+  <div class="page" id="c8"><div class="pg"><div class="in">
+    <div class="kicker"><i>08</i>Trang cá nhân và danh hiệu</div>
+    <h2>Mục “Tôi”</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li><strong>Mã hội viên</strong> VN + 6 số, không bao giờ đổi. Bấm để sao chép; bạn bè tìm bạn, thách đấu bằng mã này, <strong>không cần số điện thoại</strong>.</li>
+          <li><strong>Huy hiệu hạng</strong> và thanh tiến độ đến hạng tiếp theo.</li>
+          <li><strong>Số trận, trận thắng, tỉ lệ thắng</strong>.</li>
+          <li><strong>Cấp hoạt động</strong> Lv.1–60: chơi thường xuyên thì tăng, tách biệt với hạng.</li>
+          <li>Bánh răng: Cài đặt. Cây bút: sửa hồ sơ.</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/profile.png" alt="Mục Tôi"></figure>
+    </div>
+    <div class="foot"><span>Trang cá nhân và danh hiệu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 23 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.05">
+    <div class="kicker">Trang cá nhân và danh hiệu</div>
+    <h2>Cách nhận kinh nghiệm</h2>
+    <div class="cards two">
+      <div class="card"><span class="val">+10</span>Mở ứng dụng mỗi ngày</div>
+      <div class="card"><span class="val">+20</span>Mỗi trận giải chính thức (thắng hay thua)</div>
+      <div class="card"><span class="val">+30</span>Thắng, cộng thêm</div>
+      <div class="card"><span class="val">+50</span>Trận thắng đầu tiên trong ngày, cộng thêm</div>
+      <div class="card"><span class="val">+10</span>Thách đấu (hai bên đã xác nhận tỉ số)</div>
+      <div class="card"><span class="val">+100</span>Đánh xong một giải chính thức</div>
+    </div>
+    <div class="card"><span class="val">+300 / +200 / +100</span>Hạng 1 / 2 / 3 giải chính thức</div>
+    <p>Kinh nghiệm từ thi đấu tối đa 400 mỗi ngày; cùng một đối thủ chỉ 3 trận đầu trong ngày được tính.</p>
+    <div class="foot"><span>Trang cá nhân và danh hiệu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 24 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Trang cá nhân và danh hiệu</div>
+    <h2>Danh hiệu</h2>
+    <div class="split">
+      <div class="col">
+        <p>Vào <span class="path">Tôi<i>›</i>Danh hiệu của tôi</span>, chọn một danh hiệu hiện bên cạnh tên.</p>
+        <ul class="dots">
+          <li><strong>Hoạt động</strong>: mỗi 10 cấp đổi một lần, từ Tân binh lơ đến Huyền thoại bàn bi-a.</li>
+          <li><strong>Vô địch</strong>: kèm tên giải và năm.</li>
+          <li><strong>Vua chuỗi thắng</strong>: thắng liên tiếp 10 trận.</li>
+          <li><strong>Phá bi dọn bàn</strong>: phá bi rồi dọn sạch bàn (nhân viên đánh dấu).</li>
+          <li><strong>Vua lội ngược dòng</strong>: lật ngược khi đối thủ chỉ còn một ván.</li>
+          <li><strong>Top mùa giải</strong>: top 10 khu vực cuối mùa.</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/titles.png" alt="Danh hiệu"></figure>
+    </div>
+    <div class="foot"><span>Trang cá nhân và danh hiệu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 25 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Trang cá nhân và danh hiệu</div>
+    <h2>Trang của cơ thủ khác</h2>
+    <div class="split">
+      <div class="col">
+        <p>Bấm tên bất kỳ ai trên bảng xếp hạng, nhánh đấu, danh sách cơ thủ. <strong>Lịch sử thi đấu của mọi người đều công khai.</strong></p>
+        <p>Nút <span class="ui">⋮</span> góc trên bên phải:</p>
+        <ul class="dots">
+          <li><strong>Báo cáo cơ thủ</strong>: thấy đáng ngờ (ví dụ giấu trình độ), quản trị viên sẽ xử lý.</li>
+          <li><strong>Chặn người này</strong>: hai bên không thể thách đấu, nhắn tin; người kia không biết ai chặn. Giải chính thức không ảnh hưởng.</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/player.png" alt="Trang cơ thủ"></figure>
+    </div>
+    <div class="foot"><span>Trang cá nhân và danh hiệu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 26 -->
+  <div class="page" id="c9"><div class="pg"><div class="in">
+    <div class="kicker"><i>09</i>Thách đấu</div>
+    <h2>Gửi lời thách đấu</h2>
+    <div class="split">
+      <div class="col">
+        <ol class="steps">
+          <li><span>Trên trang đối thủ bấm <span class="ui">Thách đấu</span>, hoặc <span class="ui">Gửi lời thách đấu</span> rồi tìm bằng tên, mã hội viên.</span></li>
+          <li><span>Chọn nội dung, chạm mấy, CLB, thời gian rồi gửi.</span></li>
+          <li><span>Đối thủ <strong>chấp nhận</strong> hoặc <strong>từ chối</strong>.</span></li>
+          <li><span>Đánh xong, một bên nhập tỉ số, bên kia xác nhận.</span></li>
+        </ol>
+        <div class="note"><b class="k">LƯU Ý</b>Thách đấu <strong>không tính</strong> điểm trình độ, hạng, điểm tích lũy. Tối đa 10 lời thách đấu mỗi ngày.</div>
+      </div>
+      <figure class="phone"><img src="img/challenges.png" alt="Thách đấu"></figure>
+    </div>
+    <div class="foot"><span>Thách đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 27 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.25">
+    <div class="kicker">Thách đấu</div>
+    <h2>Tin nhắn thách đấu</h2>
+    <p>Nút <span class="ui">💬</span> trên thẻ thách đấu để hẹn giờ với đối thủ, chỉ hai người thấy. Có sẵn trả lời nhanh:</p>
+    <div class="cards two">
+      <div class="card">👍 OK</div>
+      <div class="card">⏰ Mình sẽ đến đúng giờ</div>
+      <div class="card">🕗 Mình đến trễ một chút</div>
+      <div class="card">📍 Mình đến CLB rồi</div>
+    </div>
+    <p>Trước lần nhắn đầu tiên, bấm <span class="ui">Tôi đồng ý và tuân thủ</span>.</p>
+    <div class="note warn"><b class="k">NGHIÊM CẤM</b>Cờ bạc, đồi trụy, ma túy, nội dung vi phạm pháp luật; để lại số điện thoại, Zalo, đường link; chửi bới. Tin vi phạm bị chặn và lưu lại; vi phạm nhiều lần bị cấm nhắn, nặng thì bị khóa tài khoản.</div>
+    <div class="foot"><span>Thách đấu</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 28 -->
+  <div class="page" id="c10"><div class="pg"><div class="in">
+    <div class="kicker"><i>10</i>Cài đặt và hỗ trợ</div>
+    <h2>Cài đặt tài khoản</h2>
+    <div class="split">
+      <div class="col">
+        <ul class="dots">
+          <li><strong>Hồ sơ, Đổi mật khẩu</strong>.</li>
+          <li><strong>Thông báo</strong>: nên luôn bật <em>Nhắc lịch thi đấu</em> để nhận gọi vào bàn.</li>
+          <li><strong>Ngôn ngữ</strong>: Tiếng Việt, 繁體中文, English.</li>
+          <li><strong>Giao diện</strong>, <strong>Hiệu ứng lễ hội</strong>, <strong>Nhạc và âm thanh</strong>.</li>
+          <li><strong>Quyền riêng tư</strong>, <strong>Người đã chặn</strong>.</li>
+          <li><strong>Báo lỗi / Góp ý</strong>: kèm ảnh chụp, tối đa 5 lần/ngày.</li>
+          <li><strong>Xóa tài khoản</strong>: xóa vĩnh viễn; cũng có thể yêu cầu tại snipertour.com/delete-account.</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="img/settings.png" alt="Cài đặt"></figure>
+    </div>
+    <div class="foot"><span>Cài đặt và hỗ trợ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 29 -->
+  <div class="page"><div class="pg"><div class="in">
+    <div class="kicker">Cài đặt và hỗ trợ</div>
+    <h2>Trung tâm trợ giúp</h2>
+    <div class="split">
+      <div class="col">
+        <p><span class="path">Tôi<i>›</i>Trung tâm trợ giúp</span> có 29 câu hỏi thường gặp: đăng ký, chuyển khoản, điểm danh, lịch thi đấu, điểm.</p>
+        <p>Không tìm thấy câu trả lời, bấm <span class="ui">Liên hệ hỗ trợ</span>.</p>
+        <div class="note"><b class="k">KHÔNG NHẬN THÔNG BÁO?</b>Điện thoại Xiaomi, OPPO… hay tắt ứng dụng chạy nền. Vào cài đặt điện thoại, cho WQW tự khởi động và không giới hạn hoạt động nền.</div>
+      </div>
+      <figure class="phone"><img src="img/help.png" alt="Trung tâm trợ giúp"></figure>
+    </div>
+    <div class="foot"><span>Cài đặt và hỗ trợ</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 30 -->
+  <div class="page" id="c11"><div class="pg"><div class="in">
+    <div class="kicker"><i>11</i>Thông báo thường gặp</div>
+    <h2>Khi gặp các thông báo này</h2>
+    <div class="cards">
+      <div class="card"><h3>Chưa có tài khoản Zalo</h3><p>Mã gửi qua Zalo. Đăng ký Zalo bằng số này, hoặc dùng số khác.</p></div>
+      <div class="card"><h3>Không xác minh được bạn không phải người máy</h3><p>Tắt VPN, chặn quảng cáo; đổi Wi-Fi hoặc 4G rồi thử lại.</p></div>
+      <div class="card"><h3>Trình độ của bạn chưa được xác minh</h3><p>Khai báo hạng trong mục Tôi và chờ duyệt, hoặc nhờ CLB xác minh.</p></div>
+      <div class="card"><h3>Hạng của bạn cao hơn hạng cao nhất của giải</h3><p>Chọn giải mở cho hạng của bạn.</p></div>
+      <div class="card"><h3>Điểm trình độ vượt mức của giải</h3><p>Đăng ký giải hạng cao hơn.</p></div>
+    </div>
+    <div class="foot"><span>Thông báo thường gặp</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 31 -->
+  <div class="page"><div class="pg"><div class="in" style="--z:1.18">
+    <div class="kicker">Thông báo thường gặp</div>
+    <h2>Các trường hợp khác</h2>
+    <div class="cards">
+      <div class="card"><h3>Cần xác minh số điện thoại</h3><p>Đăng ký bằng email: bấm thẻ nhắc ở đầu mục Tôi › Xác minh số điện thoại.</p></div>
+      <div class="card"><h3>Cập nhật</h3><p>Phiên bản quá cũ. Bấm “Cập nhật” để cài bản mới.</p></div>
+      <div class="card"><h3>Đang bảo trì</h3><p>Hệ thống đang bảo trì, mở lại sau.</p></div>
+      <div class="card"><h3>Chưa đủ tuổi</h3><p>WQW dành cho người từ 16 tuổi. Điền sai năm sinh, liên hệ hỗ trợ.</p></div>
+    </div>
+    <div class="foot"><span>Thông báo thường gặp</span><b class="no"></b></div>
+  </div></div></div>
+
+  <!-- 32 bìa sau -->
+  <div class="page back" data-density="hard"><div class="pg"><div class="in">
+    <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="#32E875" stroke-width="3.2"/><circle cx="17" cy="17" r="4.6" fill="#32E875"/><path d="M17 1v6M17 27v6M1 17h6M27 17h6" stroke="#32E875" stroke-width="3.2" stroke-linecap="round"/></svg>WQW</div>
+    <h2>Sinh ra để tranh tài.</h2>
+    <p>Màn hình trong sách dùng dữ liệu minh họa; nội dung thực tế theo ứng dụng.</p>
+    <p class="credits">Ảnh đại diện và ảnh bìa giải trong màn hình minh họa lấy từ Wikimedia Commons: PattayaPatrol (CC BY-SA 4.0), Danny William Wilson (CC BY-SA 4.0), Samer Abdallah (CC BY 2.0), Christopher Sessums (CC BY 2.0), Derbeth (CC BY 2.0), RanjithSiji (CC BY-SA 3.0), Siddharth Patil (CC0), MarkBuckawicki (CC0), Kucharek (phạm vi công cộng). Người trong ảnh không liên quan đến tên cơ thủ minh họa.</p>
+  </div></div></div>
+
+</div>
+</div>
+
+<div class="hint" id="hint">Vuốt hoặc bấm mép trang để lật</div>
+<nav class="bar" aria-label="Lật trang">
+  <button id="prev" aria-label="Trang trước"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button id="tocBtn">Mục lục</button>
+  <span class="count" id="count">1 / 32</span>
+  <button id="next" aria-label="Trang sau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+</nav>
+
+<script src="page-flip.js"></script>
+<script>
+(() => {
+  const pages = [...document.querySelectorAll('#book > .page')];
+  const total = pages.length;
+  // số trang, số trang trong mục lục
+  pages.forEach((p, i) => { const n = p.querySelector('.foot .no'); if (n) n.textContent = String(i + 1).padStart(2, '0'); });
+  const indexOf = id => pages.findIndex(p => p.id === id);
+  document.querySelectorAll('.toc a').forEach(a => { a.querySelector('.pn').textContent = indexOf(a.dataset.go) + 1; });
+
+  const flat = new URLSearchParams(location.search).has('print') || !window.St || !window.St.PageFlip;
+  if (flat) { document.body.classList.add('flat'); return; }
+
+  // khổ sách vừa với màn hình: một trang trên điện thoại, hai trang trên máy tính
+  const stage = document.querySelector('.stage');
+  const cs = getComputedStyle(stage);
+  const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const twoUp = availW / availH > 1.05;
+  let h = availH, w = h * 0.7;
+  if ((twoUp ? w * 2 : w) > availW) { w = twoUp ? availW / 2 : availW; h = w / 0.7; }
+  w = Math.floor(w); h = Math.floor(h);
+
+  let pf;
+  try {
+  pf = new St.PageFlip(document.getElementById('book'), {
+    width: w, height: h, size: 'fixed',
+    showCover: true, usePortrait: !twoUp, autoSize: false,
+    maxShadowOpacity: 0.45, mobileScrollSupport: false, drawShadow: true, flippingTime: 700,
+  });
+  pf.loadFromHTML(pages);
+  } catch (err) { console.error(err); document.body.classList.add('flat'); return; }
+
+  const count = document.getElementById('count'), prev = document.getElementById('prev'), next = document.getElementById('next');
+  const sync = () => {
+    const i = pf.getCurrentPageIndex();
+    count.textContent = `${i + 1} / ${total}`;
+    prev.disabled = i === 0;
+    next.disabled = i >= total - (twoUp ? 2 : 1);
+  };
+  pf.on('flip', sync); sync();
+  prev.onclick = () => pf.flipPrev();
+  next.onclick = () => pf.flipNext();
+  document.getElementById('tocBtn').onclick = () => pf.flip(indexOf('toc'));
+  // 目錄連結：只跳到那一章，不要同時被當成「點頁面翻頁」
+  document.querySelectorAll('.toc a').forEach(a => {
+    ['mousedown', 'touchstart', 'pointerdown'].forEach(t => a.addEventListener(t, e => e.stopPropagation()));
+    a.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pf.flip(indexOf(a.dataset.go)); });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') pf.flipNext(); if (e.key === 'ArrowLeft') pf.flipPrev(); });
+  setTimeout(() => { document.getElementById('hint').style.opacity = 0; }, 4000);
+  // xoay màn hình hoặc đổi kích thước nhiều: dựng lại cho vừa
+  let lastW = innerWidth, lastH = innerHeight;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 80 || Math.abs(innerHeight - lastH) > 160) location.reload(); });
+})();
+</script>
+
+</body>
+</html>
