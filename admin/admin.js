@@ -1163,12 +1163,73 @@ function videoSeconds(file) {
   });
 }
 const localInput = (d) => (d ? new Date(new Date(d).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+// 登入頁上方的大圖（2026-12-02）：app_config.login_hero.image_url，空白 = App 內建照片
+const LOGIN_HERO_DEFAULT = 'ad-slots/login_hero_default.jpg';
+function loginHeroSection(url) {
+  return `<h2>登入頁大圖</h2>
+    <div class="form login-hero-form">
+      <div class="login-hero-preview">
+        <img id="lh-img" src="${esc(url || LOGIN_HERO_DEFAULT)}" alt="登入頁大圖">
+        <div class="lh-logo">WQW</div><div class="lh-title">Chào mừng trở lại</div>
+      </div>
+      <div>
+        <div>${url ? '<span class="pill ok">使用後台上傳的圖</span>' : '<span class="pill">使用 App 內建照片</span>'}</div>
+        <p class="hint">App 登入頁最上面那張照片（Logo「WQW」疊在上方、「Chào mừng trở lại」疊在下方，底部會淡出成背景色）。
+          左邊是大概的樣子；手機寬窄不同，<b>左右和上下會被裁一點，重點放正中間</b>。</p>
+        <p class="hint">尺寸：建議 1600 × 1067（3:2）以上、橫式；JPG／PNG／WebP，2 MB 以內。換了以後使用者下次打開登入頁就會看到（圖會存在手機，之後不用再下載）。</p>
+        <div class="row">
+          <div><label>新圖片</label><input id="lh-file" type="file" accept="image/png,image/jpeg,image/webp"></div>
+        </div>
+        <div class="actions">
+          <button class="btn gold inline" id="lh-save">上傳並換上</button>
+          ${url ? '<button class="btn inline" id="lh-reset">改回內建照片</button>' : ''}
+        </div>
+      </div>
+    </div>`;
+}
+function bindLoginHero(reload) {
+  const save = async (imageUrl, msg) => {
+    await run(db.from('app_config').update({ value: { image_url: imageUrl } }).eq('key', 'login_hero'), msg);
+    reload();
+  };
+  $('#lh-file').onchange = () => {
+    const f = $('#lh-file').files[0];
+    if (f) $('#lh-img').src = URL.createObjectURL(f);
+  };
+  $('#lh-save').onclick = async () => {
+    const file = $('#lh-file').files[0];
+    if (!file) return toast('請選擇圖片', true);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('只能是 JPG、PNG、WebP', true);
+    if (file.size > 2 * 1024 * 1024) return toast('圖片超過 2 MB', true);
+    const dim = await new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve([im.naturalWidth, im.naturalHeight]);
+      im.onerror = () => resolve(null);
+      im.src = URL.createObjectURL(file);
+    });
+    if (!dim) return toast('讀不到這張圖，請換一張', true);
+    if (dim[0] < 1080 || dim[1] < 720) return toast(`圖片太小（${dim[0]} × ${dim[1]}），至少 1080 × 720，建議 1600 × 1067 以上`, true);
+    if (dim[1] > dim[0] * 1.2 && !confirm(`這張是直式（${dim[0]} × ${dim[1]}），登入頁是橫的，上下會被裁掉很多。照樣用？`)) return;
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = crypto.randomUUID() + '/login.' + ext;
+    await run(db.storage.from('ads').upload(path, file, { contentType: file.type }));
+    await save(db.storage.from('ads').getPublicUrl(path).data.publicUrl, '已換上');
+  };
+  const reset = $('#lh-reset');
+  if (reset) reset.onclick = async () => {
+    if (!confirm('改回 App 內建的照片？')) return;
+    await save('', '已改回內建照片');
+  };
+}
+
 async function ads() {
-  const [list, stats, venueList] = await Promise.all([
+  const [list, stats, venueList, heroRow] = await Promise.all([
     run(db.from('ads').select('*').neq('slot', 'web_banner').order('created_at', { ascending: false })), // 網頁版橫幅在「網頁版廣告」頁
     run(db.rpc('ad_stats')),
     run(db.from('venues').select('id, name').order('name')),
+    run(db.from('app_config').select('value').eq('key', 'login_hero').maybeSingle()),
   ]);
+  const heroUrl = typeof heroRow?.value?.image_url === 'string' ? heroRow.value.image_url : '';
   const st = Object.fromEntries(stats.map((s) => [s.ad_id, s]));
   const live = (k) => list.filter((a) => a.slot === k && a.active).length;
   page().innerHTML = `<h1>App 廣告</h1>
@@ -1184,6 +1245,7 @@ async function ads() {
         <div class="hint">${esc(SLOT_INFO[k].tip)}</div>
       </div>`).join('')}
     </div>
+    ${loginHeroSection(heroUrl)}
     <h2>已上傳的廣告</h2>
     <table><tr><th>圖片</th><th>位置</th><th>期間</th><th>曝光／點擊</th><th>狀態</th><th></th></tr>
       ${list.map((a) => `<tr><td><img class="thumb" src="${esc(a.image_url)}" alt=""></td>
@@ -1215,6 +1277,7 @@ async function ads() {
         <div class="row">${venueList.map((v) => `<label class="switch"><input type="checkbox" class="a-venue" value="${v.id}"><span style="color:var(--text)">${esc(v.name)}</span></label>`).join('')}</div></div>
       <div><button class="btn gold inline" id="a-save">上傳並上架</button></div>
     </div>`;
+  bindLoginHero(ads);
   $('#a-slot').onchange = () => {
     const k = $('#a-slot').value;
     $('#a-size').textContent = SLOT_SIZE[k] ?? '';
