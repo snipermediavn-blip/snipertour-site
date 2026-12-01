@@ -786,6 +786,15 @@ body.flat .page { width: 100%; aspect-ratio: 560 / 800; }
 
   // khổ sách vừa với màn hình: một trang trên điện thoại, hai trang trên máy tính
   const stage = document.querySelector('.stage');
+  // 畫面還沒有大小（在背景分頁打開、App 內嵌視窗剛開）：等有大小了再重新載入，才能排出書
+  const ready = () => stage.clientWidth > 200 && stage.clientHeight > 300;
+  if (!ready()) {
+    const go = () => { if (ready()) location.reload(); };
+    addEventListener('resize', go);
+    document.addEventListener('visibilitychange', go);
+    setInterval(go, 500);
+    return;
+  }
   const cs = getComputedStyle(stage);
   const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
