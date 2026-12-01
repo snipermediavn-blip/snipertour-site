@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="wqw-build" content="202612011947">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Hướng dẫn dùng ứng dụng WQW: đăng ký, tìm giải, đóng phí, điểm danh, xem nhánh đấu, hạng và điểm. Lật từng trang như một cuốn sách.">
 <meta name="theme-color" content="#081710">
@@ -933,5 +934,20 @@ body.phone .in.scroll .foot { position: relative; left: auto; right: auto; botto
 })();
 </script>
 
+<script>
+(() => {
+  const mine = document.querySelector('meta[name="wqw-build"]').content;
+  fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : '')
+    .then(t => {
+      const latest = (/name="wqw-build" content="(\d+)"/.exec(t) || [])[1];
+      if (!latest || latest === mine) return;
+      const key = 'wqw-build-jump-' + latest;
+      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) {}
+      location.replace(location.pathname + '?v=' + latest + location.hash);
+    })
+    .catch(() => {});
+})();
+</script>
 </body>
 </html>
