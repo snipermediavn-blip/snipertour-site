@@ -5,7 +5,10 @@
       "namespace": "android_app",
       "package_name": "com.sniperbilliards.sniper_billiards",
       "sha256_cert_fingerprints": [
-        "2F:86:A8:3D:28:88:A4:1C:76:05:23:29:E4:2F:07:64:61:4F:2D:12:EC:41:18:7B:E3:8E:18:5B:AD:37:E5:36"
+        "64:E3:39:0E:D4:A6:9E:B0:C7:7B:67:20:DC:19:94:1F:76:D3:E5:8F:20:A1:AF:AE:58:4F:52:EC:21:4C:B9:46",
+        "4B:43:B5:DC:71:DA:09:01:E3:31:7E:F8:FF:39:B5:EC:37:43:38:B0:FF:82:50:15:E5:90:62:72:3A:D1:EA:40",
+        "43:CC:F2:76:13:A8:CD:5D:93:17:72:63:0C:A0:07:A9:96:FB:80:01:C2:28:CC:A3:EB:F2:91:FB:25:FC:70:97",
+        "FD:2D:B2:E8:4D:B1:16:95:A2:43:A4:0F:BA:4E:11:13:1E:52:15:88:EE:83:76:25:D6:6B:EE:B3:78:CD:0A:1F"
       ]
     }
   }
