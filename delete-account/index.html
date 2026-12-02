@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    網頁版刪除帳號（Google Play 規定：沒裝 App 的人也要能申請刪除；Play Console「資料安全」填這個網址）
+    https://snipertour.com/delete-account/
+    登入（手機＋密碼，或手機＋Zalo 驗證碼，都要過人機驗證）→ 確認是本人帳號 → 輸入確認字 → delete_my_account()
+    和 App「刪除帳號」做一樣的事。說明文字和隱私權政策第 7、8 節一致，改了要一起改。
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js https://challenges.cloudflare.com; connect-src 'self' https://zcvtqzjgmhsstbyzvuyo.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' https://zcvtqzjgmhsstbyzvuyo.supabase.co data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <style>html.framed body { display: none !important; }</style>
+  <title>Xóa tài khoản – WQW</title>
+  <script src="/admin/frame-guard.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"
+          integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
+  <style>
+    :root { --bg: #f4faf6; --fg: #14241c; --accent: #0b6e4f; --muted: #55675e; --line: #d5e2da; --card: #ffffff; --danger: #b3261e; --danger-bg: #fdecea; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f1a15; --fg: #e6efe9; --accent: #4cc497; --muted: #9db3a8; --line: #26362e; --card: #15231c; --danger: #ff8a80; --danger-bg: #3a1a18; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; line-height: 1.6; }
+    main { max-width: 620px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { color: var(--accent); margin: 0 0 4px; font-size: 28px; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    nav { display: flex; gap: 8px; margin: 12px 0 20px; flex-wrap: wrap; }
+    nav button { background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+    nav button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .muted { color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin: 16px 0; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+    input { width: 100%; padding: 12px; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); }
+    input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    button.main { width: 100%; margin-top: 18px; padding: 13px; font: inherit; font-weight: 700; font-size: 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+    button.main.danger { background: var(--danger); }
+    button.main:disabled { opacity: .5; cursor: default; }
+    button.link { background: none; border: 0; padding: 8px 0 0; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; }
+    .msg { min-height: 1.4em; margin-top: 12px; color: var(--danger); font-size: 14px; }
+    .warn { background: var(--danger-bg); color: var(--danger); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+    .who { display: flex; align-items: center; gap: 12px; }
+    .who img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--line); }
+    .hidden { display: none !important; }
+    ul { padding-left: 20px; }
+    li { margin: 4px 0; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>WQW</h1>
+  <div class="muted" data-t="title"></div>
+  <nav aria-label="Language">
+    <button data-lang="vi">Tiếng Việt</button>
+    <button data-lang="zh">繁體中文</button>
+    <button data-lang="en">English</button>
+  </nav>
+
+  <h2 data-t="inAppTitle"></h2>
+  <p data-t="inApp"></p>
+
+  <h2 data-t="whatTitle"></h2>
+  <ul>
+    <li data-t="del1"></li>
+    <li data-t="del2"></li>
+    <li data-t="del3"></li>
+  </ul>
+  <p data-t="keepTitle"></p>
+  <ul>
+    <li data-t="keep1"></li>
+    <li data-t="keep2"></li>
+  </ul>
+
+  <h2 data-t="webTitle"></h2>
+
+  <!-- 1. 登入 -->
+  <div class="card" id="step-login">
+    <label for="phone" data-t="phone"></label>
+    <input id="phone" type="tel" inputmode="tel" placeholder="0901 234 567" autocomplete="tel">
+    <div id="pw-box">
+      <label for="password" data-t="password"></label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button class="main" id="btn-pw" data-t="signIn"></button>
+      <button class="link" id="btn-use-otp" data-t="useOtp"></button>
+    </div>
+    <div id="otp-box" class="hidden">
+      <button class="main" id="btn-send" data-t="sendCode"></button>
+      <div id="code-box" class="hidden">
+        <label for="code" data-t="code"></label>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        <button class="main" id="btn-verify" data-t="signIn"></button>
+      </div>
+      <button class="link" id="btn-use-pw" data-t="usePw"></button>
+    </div>
+    <div id="captcha"></div>
+    <div class="msg" id="msg-login" role="alert"></div>
+  </div>
+
+  <!-- 2. 確認 -->
+  <div class="card hidden" id="step-confirm">
+    <div class="who">
+      <img id="who-avatar" alt="">
+      <div>
+        <div><b id="who-name"></b></div>
+        <div class="muted" id="who-no"></div>
+      </div>
+    </div>
+    <p class="warn" data-t="warn"></p>
+    <label for="confirm-word" id="confirm-label"></label>
+    <input id="confirm-word" autocomplete="off" autocapitalize="characters">
+    <button class="main danger" id="btn-delete" disabled data-t="deleteBtn"></button>
+    <button class="link" id="btn-cancel" data-t="cancel"></button>
+    <div class="msg" id="msg-confirm" role="alert"></div>
+  </div>
+
+  <!-- 3. 完成 -->
+  <div class="card hidden" id="step-done">
+    <p><b data-t="done"></b></p>
+    <p class="muted" data-t="doneNote"></p>
+  </div>
+
+  <h2 data-t="helpTitle"></h2>
+  <p><span data-t="help"></span> <a href="mailto:sniper.media.vn@gmail.com">sniper.media.vn@gmail.com</a> · Zalo 0347 074 740</p>
+  <p class="muted"><a href="/privacy/" data-t="privacy"></a></p>
+</main>
+<script src="delete.js"></script>
+</body>
+</html>
