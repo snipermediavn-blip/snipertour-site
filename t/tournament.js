@@ -30,6 +30,9 @@
   // App 裡的路徑：Android 用 intent://（裝了就開 App，沒裝去商店）；其他裝置直接去商店
   function appLink(path) {
     if (!isAndroid) return STORE_URL;
+    // 報到證 QR（?checkin=<選手>）在瀏覽器打開時，按鈕要帶著選手進 App
+    const who = new URLSearchParams(location.search).get('checkin');
+    if (path !== '/t' && /^[0-9a-f-]{36}$/i.test(who || '')) path += '?checkin=' + who;
     return 'intent://' + SITE + path + '#Intent;scheme=https;package=' + PACKAGE +
       ';S.browser_fallback_url=' + encodeURIComponent(STORE_URL) + ';end';
   }
