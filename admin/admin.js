@@ -23,6 +23,10 @@ const ERRORS = {
   not_pending: '這筆已經審核過了',
   already_verified: '這位球員已經通過認證（可能已在球館當面認證）',
   role_not_allowed: '你的後台角色沒有這個權限（請超級管理員調整）',
+  has_rated_games: '這位球員已經打過計分比賽，不能更正（實力分是打出來的）；只能用「只調整等級」',
+  in_active_tournament: '這位球員正在參加進行中的比賽，等比賽結束再更正',
+  cannot_verify_self: '不能更正自己的等級（請另一位管理員處理）',
+  not_verified: '這位球員還沒通過認證，請到「等級審核」處理',
   last_super_admin: '至少要留一位超級管理員',
   not_an_admin: '這個人不是管理員',
   nothing_to_restore: '這筆是新增的設定，沒有「改之前」可以還原',
@@ -657,6 +661,8 @@ async function playerDetail(id) {
   const banText = !ban || !ban.active ? '<span class="pill ok">可以留言</span>'
     : ban.muted_until ? `<span class="pill bad">禁言到 ${fmt(ban.muted_until)}</span>` : '<span class="pill bad">留言已停用（等管理員處理）</span>';
   const reason = { verification: '球館認證', championship: '冠軍路線', rating: '實力分路線', admin: '管理員調整' };
+  // 更正認證等級：只有認證過、還沒打過計分對局的人（伺服器 admin_correct_level 會再檢查）
+  const canCorrect = !!p.verified_at && ratings.every((r) => r.games_played === 0);
   const box = $('#p-detail');
   box.innerHTML = `<h2>${esc(p.display_name ?? '（未設定暱稱）')}</h2>
     <div class="form">
@@ -664,9 +670,11 @@ async function playerDetail(id) {
         <div class="shrink"><label>目前等級</label><div style="font-size:22px;font-weight:800">${esc(p.level ?? '—')}</div></div>
         <div class="shrink"><label>調整成</label><select id="d-level">${LEVELS.map((l) => `<option ${l === p.level ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div><label>原因（一定要寫，會留紀錄）</label><input id="d-note"></div>
-        <button class="btn gold inline" id="d-set">調整等級</button>
+        <button class="btn gold inline" id="d-correct" ${canCorrect ? '' : 'disabled'}>更正填錯的等級</button>
+        <button class="btn inline" id="d-set">只調整等級</button>
       </div>
-      <p class="hint">等級原則上只升不降；手動調降會留下紀錄（第 5.8 節）。</p>
+      <p class="hint"><b>更正填錯的等級</b>：一開始就填錯時用。等級和實力分一起改成該級的起始分，改完就照新等級報名。${canCorrect ? '' : '<b>這位球員不能用：還沒認證，或已經打過計分比賽。</b>'}<br>
+        <b>只調整等級</b>：實力分不變。往下調時，實力分太高還是不能報低等級的比賽（防止降等打低級比賽）。</p>
       <label style="margin-top:14px">狀態消息（名字下面自己寫的一句話，公開）</label>
       <div style="padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04)">${p.status_text ? esc(p.status_text) : '<span class="muted">（沒有填）</span>'}
         ${p.status_locked ? ' <span class="pill bad">已禁止修改</span>' : ''}</div>
@@ -720,6 +728,14 @@ async function playerDetail(id) {
   if ($('#d-status-clear')) $('#d-status-clear').onclick = () => statusAction(true, null, '清除這位球員的狀態消息？');
   if ($('#d-status-lock')) $('#d-status-lock').onclick = () => statusAction(true, true, '清除狀態並禁止他修改？');
   if ($('#d-status-unlock')) $('#d-status-unlock').onclick = () => statusAction(false, false, '允許他再修改狀態？');
+  $('#d-correct').onclick = async () => {
+    const level = $('#d-level').value, note = $('#d-note').value.trim();
+    if (!note) return toast('請寫原因', true);
+    if (!confirm(`把「${p.display_name ?? ''}」的認證等級更正為 ${level}？三個項目的實力分會一起改成 ${level} 級的起始分。`)) return;
+    const names = await run(db.rpc('admin_correct_level', { p_player_id: id, p_level: level, p_note: note }), '已更正等級和實力分');
+    if (names?.length) alert('更正後，這些已經報名的比賽不符合資格了，請球館處理：' + String.fromCharCode(10) + names.join(String.fromCharCode(10)));
+    playerDetail(id);
+  };
   $('#d-set').onclick = async () => {
     await run(db.rpc('admin_set_level', { p_player_id: id, p_level: $('#d-level').value, p_note: $('#d-note').value }), '已調整等級');
     playerDetail(id);
