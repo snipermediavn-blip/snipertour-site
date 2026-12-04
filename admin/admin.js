@@ -1361,7 +1361,8 @@ async function push() {
   page().innerHTML = `<h1>推播</h1>
     <div class="form">
       <div><label>標題</label><input id="c-title" maxlength="60" placeholder="例如：Giải tuần này đã mở đăng ký!"></div>
-      <div><label>內容</label><textarea id="c-body" style="min-height:80px;font-family:inherit;font-size:15px" maxlength="300"></textarea></div>
+      <div><label>內容</label><textarea id="c-body" style="min-height:140px;font-family:inherit;font-size:15px" maxlength="1000"></textarea>
+        <p class="hint" id="c-count"></p></div>
       <p class="hint">推播照你寫的文字送出，不會自動翻譯；球員大多是越南人，建議用越南語。</p>
       <div class="row">
         <div><label>對象</label><select id="c-aud"><option value="all">全體</option><option value="venue">某家球館的球員</option><option value="level">某些等級</option></select></div>
@@ -1380,6 +1381,14 @@ async function push() {
         <td>${c.sent_at ? fmt(c.sent_at) : `<span class="pill warn">等待中</span> <button class="btn small" data-sendnow="${c.id}">立即送出</button>`}</td></tr>`).join('') ||
         '<tr><td colspan="5" class="muted">還沒有推播</td></tr>'}
     </table>`;
+  // 字數（超過上限瀏覽器會直接切掉，要讓人看得到）；貼上的 ** 粗體記號手機通知不支援
+  const count = () => {
+    const v = $('#c-body').value, n = v.length;
+    $('#c-count').innerHTML = `${n} / 1000 字${n >= 1000 ? '　<b style="color:#ff8a80">已到上限，後面的字沒有貼進來</b>' : ''}${(v + $('#c-title').value).includes('**') ? '　<b style="color:#ff8a80">手機通知不支援粗體，請把 ** 刪掉</b>' : ''}　・手機通知收起來時只看得到前一兩行，重要的寫前面`;
+  };
+  $('#c-body').oninput = count;
+  $('#c-title').oninput = count;
+  count();
   $('#c-aud').onchange = () => {
     $('#c-venue-box').classList.toggle('hidden', $('#c-aud').value !== 'venue');
     $('#c-level-box').classList.toggle('hidden', $('#c-aud').value !== 'level');
