@@ -113,3 +113,13 @@ input[type="color"]::-moz-color-swatch { border: 0; border-radius: 6px; }
 .login-hero-preview .lh-logo { position: absolute; z-index: 1; top: 10px; left: 0; right: 0; text-align: center; color: #fff; font-weight: 800; letter-spacing: 3px; }
 .login-hero-preview .lh-title { position: absolute; z-index: 1; bottom: 8px; left: 0; right: 0; text-align: center; color: #fff; font-weight: 900; font-style: italic; font-size: 20px; text-shadow: 0 3px 10px rgba(0,0,0,.8); }
 @media (max-width: 720px) { .login-hero-form { grid-template-columns: 1fr; } }
+
+/* 成長分析：每一步剩多少人 */
+.gsteps { display: grid; gap: 12px; }
+.gstep { display: grid; grid-template-columns: 220px minmax(0, 1fr) 110px; align-items: center; gap: 14px; }
+.gstep-label .muted { font-size: 12px; margin-left: 4px; }
+.gstep-bar { height: 18px; background: var(--high); border-radius: 4px; overflow: hidden; }
+.gstep-bar > div { height: 100%; background: var(--gold); }
+.gstep-num { font-weight: 700; text-align: right; }
+.gstep-num .muted { font-weight: 400; margin-left: 8px; }
+@media (max-width: 700px) { .gstep { grid-template-columns: minmax(0, 1fr) 100px; } .gstep-bar { grid-column: 1 / -1; order: 3; } }

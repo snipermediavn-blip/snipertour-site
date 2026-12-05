@@ -1,0 +1,24 @@
+/* 邀請頁：和公開賽事頁同一套顏色、字型 */
+@font-face { font-family: "Be Vietnam Pro"; src: url("/t/BeVietnamPro-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/t/BeVietnamPro-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/t/BeVietnamPro-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; display: grid; place-items: center; color: #f2f6f3;
+  background: radial-gradient(90% 55% at 50% 12%, #1b5a3b 0%, #0c3322 45%, #081710 100%);
+  font: 16px/1.55 "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { width: 100%; max-width: 440px; padding: 32px 20px 48px; text-align: center; }
+.logo { border-radius: 22px; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
+h1 { margin: 24px 0 10px; font-size: 28px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; text-wrap: balance; }
+.sub { margin: 0 auto; max-width: 34ch; color: #b5c6bc; }
+.code { margin: 28px 0 0; padding: 16px; border-radius: 16px; background: rgba(8, 23, 16, .55); border: 1px solid rgba(230, 201, 138, .4); }
+.code span { display: block; font-size: 14px; color: #b5c6bc; }
+.code strong { font-size: 34px; font-weight: 800; letter-spacing: .03em; color: #e6c98a; font-variant-numeric: tabular-nums; }
+.btn {
+  display: block; margin-top: 20px; padding: 16px; border-radius: 14px; font-weight: 800; font-size: 17px; text-decoration: none;
+  color: #1c1405; background: linear-gradient(#f3d892, #c9a45c);
+}
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.note { margin: 16px auto 0; max-width: 36ch; font-size: 14px; color: #b5c6bc; }

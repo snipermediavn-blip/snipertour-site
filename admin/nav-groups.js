@@ -8,7 +8,7 @@
     {
       key: 'shared', title: '🔗 App＋網頁共用',
       hint: '會員、比賽、等級、排名：同一份資料，App 和網頁都看得到',
-      pages: ['overview', 'members', 'players', 'venues', 'levels', 'flags', 'disputes', 'reports', 'rules'],
+      pages: ['overview', 'growth', 'members', 'players', 'venues', 'levels', 'flags', 'disputes', 'reports', 'rules'],
     },
     {
       key: 'app', title: '📱 App',
