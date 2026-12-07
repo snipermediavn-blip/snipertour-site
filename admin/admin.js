@@ -782,6 +782,7 @@ const FLAG_TYPES = {
   chat_illegal: '約戰留言有違法內容：毒品、高利貸、武器、威脅（已被擋下）',
   chat_muted: '約戰留言多次嚴重違規，已自動停用留言（請決定要不要停權）',
   manual_bracket: '員工手動調整了第一輪對戰（請看是否幫熟人避開強手；詳細在 detail.swaps）',
+  late_entry_self: '員工開賽後把自己補進對戰表（請看對手是誰、是不是挑了好打的位置）',
 };
 const DISC = { '8ball': '8 號球', '9ball': '9 號球', '10ball': '10 號球' };
 async function flags() {
