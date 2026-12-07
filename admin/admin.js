@@ -356,7 +356,10 @@ async function telegramPanel() {
       method: 'POST', headers: { Authorization: 'Bearer ' + session?.access_token, apikey: SUPABASE_KEY },
     });
     const out = await res.json().catch(() => ({}));
-    if (!out.bot_username) return toast('設定失敗：' + (out.error === 'bot_token_missing' ? '還沒在 Supabase 設定 TELEGRAM_BOT_TOKEN' : (out.error ?? res.status)), true);
+    if (!out.bot_username) return toast('設定失敗：' + (out.error === 'bot_token_missing' ? '還沒在 Supabase 設定 TELEGRAM_BOT_TOKEN'
+      : out.error === 'not_super_admin' ? '只有超級管理員可以設定機器人'
+      : out.error === 'not_admin' ? '請先用管理員帳號登入（要兩步驟驗證）'
+      : (out.error ?? res.status)), true);
     toast('機器人 @' + out.bot_username + ' 設定完成');
     telegramPanel();
   };
