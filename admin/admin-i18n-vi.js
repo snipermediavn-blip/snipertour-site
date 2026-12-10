@@ -897,7 +897,7 @@ window.ADMIN_VI = {
   "管理員": "Quản trị viên",
   "管理員再分四種角色，「提出」和「核准」盡量給不同人。資料庫會檢查權限，這裡只是設定。": "Quản trị viên chia thành 4 vai trò, nên để người “đề xuất” và người “duyệt” là hai người khác nhau. Cơ sở dữ liệu sẽ kiểm tra quyền, đây chỉ là phần cài đặt.",
   "管理員調整": "Quản trị viên điều chỉnh",
-  "管理後台": "Trang quản trị",
+  "管理後台": "Quản trị",
   "節慶": "Lễ hội",
   "節慶商品的營收、轉換率要等商城開賣（store_products.festival_id 已預留）；App 效能和錯誤率看 Firebase Crashlytics。": "Doanh thu, tỉ lệ chuyển đổi của sản phẩm lễ hội phải đợi cửa hàng mở bán (store_products.festival_id đã chừa sẵn); hiệu năng và tỉ lệ lỗi của App xem ở Firebase Crashlytics.",
   "節慶場景畫在 App 的背景和首頁入口卡，": "Cảnh lễ hội được vẽ ở nền App và thẻ lối vào trang chủ, ",
@@ -1394,4 +1394,13 @@ window.ADMIN_VI = {
   "全平台每天最多幾則 AI 回覆": "Toàn hệ thống mỗi ngày tối đa bao nhiêu câu trả lời AI",
   "客服親自回覆後，機器人暫停幾分鐘": "Sau khi CSKH tự trả lời, bot tạm dừng bao nhiêu phút",
   "轉真人後，機器人暫停幾小時": "Sau khi chuyển nhân viên, bot tạm dừng bao nhiêu giờ",
+  // 排名積分表的欄名（整段對到才換，語序和中文不同）
+  "第 1 名": "Hạng 1",
+  "第 2 名": "Hạng 2",
+  "第 3 名": "Hạng 3",
+  "第 4 名": "Hạng 4",
+  "第 5 名": "Hạng 5",
+  "第 6 名": "Hạng 6",
+  "第 7 名": "Hạng 7",
+  "第 8 名": "Hạng 8",
 };
