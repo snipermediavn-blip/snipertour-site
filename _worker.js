@@ -38,7 +38,14 @@ async function zaloBotProxy(request) {
     headers,
     body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
   });
-  return new Response(res.body, { status: res.status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+  const text = await res.text();
+  // Zalo 設定 Webhook 時會送一個沒有簽章的測試請求，一定要回 200 才能存；被 Edge Function 拒絕的（簽章不對、格式不對、
+  // 還沒設定密鑰）一樣回 200，內容不會被處理。只有 Edge Function 真的壞掉（5xx，「還沒設定」除外）才照實回，讓 Zalo 重送。
+  const rejected = res.status < 500 || text === 'not configured';
+  return new Response(rejected && res.status !== 200 ? 'ignored' : text, {
+    status: rejected ? 200 : res.status,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  });
 }
 
 export default {
