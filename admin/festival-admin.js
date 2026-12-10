@@ -203,6 +203,10 @@ function festivalEditor(f) {
       </div>
       <h3>素材（選填）</h3>
       <div class="row">
+        <div><label>登入頁大圖（這個節慶期間 App 登入／註冊頁上方換成這張；JPG／PNG／WebP，至少 1080 × 720、建議 1600 × 1067 橫式，3 MB 以內，重點放中間，上面會疊 WQW 標誌、下面疊「歡迎回來」）</label><input id="fe-login" type="file" accept="image/jpeg,image/png,image/webp">
+          ${c.login_hero_url ? `<div class="hint">目前：<a href="${esc(c.login_hero_url)}" target="_blank" rel="noopener"><img src="${esc(c.login_hero_url)}" alt="" style="height:64px;vertical-align:middle;border-radius:6px"></a> <label class="switch"><input type="checkbox" id="fe-login-rm"> 拿掉</label></div>` : '<div class="hint">沒放 = 節慶期間照平常的登入頁大圖（「廣告」頁設定的那張）。</div>'}</div>
+      </div>
+      <div class="row">
         <div><label>入口卡背景圖（JPG／PNG／WebP，1600 × 820 以上，15 MB 以內）</label><input id="fe-bg" type="file" accept="image/jpeg,image/png,image/webp">
           ${c.background_url ? `<div class="hint">目前：<a href="${esc(c.background_url)}" target="_blank" rel="noopener">背景圖</a> <label class="switch"><input type="checkbox" id="fe-bg-rm"> 拿掉</label></div>` : ''}</div>
         <div><label>背景音樂（MP3／M4A，15 MB 以內，建議 60–120 秒可循環；iPhone 不能播 OGG）</label><input id="fe-music" type="file" accept="audio/mpeg,audio/mp4,.mp3,.m4a">
@@ -435,6 +439,17 @@ function festivalEditor(f) {
       await run(db.storage.from('festival').upload(path, file, { contentType: file.type || undefined }));
       return db.storage.from('festival').getPublicUrl(path).data.publicUrl;
     };
+    // 節慶的登入頁大圖：太小會模糊，先檢查尺寸
+    const loginImg = $('#fe-login').files[0];
+    if (loginImg) {
+      if (loginImg.size > 3 * 1024 * 1024) throw new Error('登入頁大圖超過 3 MB');
+      const bmp = await createImageBitmap(loginImg).catch(() => null);
+      if (!bmp) throw new Error('登入頁大圖讀不出來，請換 JPG／PNG／WebP');
+      const [w, h] = [bmp.width, bmp.height];
+      bmp.close();
+      if (w < 1080 || h < 720) throw new Error(`登入頁大圖太小（${w} × ${h}），至少 1080 × 720，建議 1600 × 1067 以上`);
+      cfg.login_hero_url = await upload(loginImg, 'login_hero.' + (loginImg.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg'));
+    } else if (existingConfig?.login_hero_url && !$('#fe-login-rm')?.checked) cfg.login_hero_url = existingConfig.login_hero_url;
     const bg = $('#fe-bg').files[0];
     if (bg) cfg.background_url = await upload(bg, 'background.' + (bg.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg'));
     else if (existingConfig?.background_url && !$('#fe-bg-rm')?.checked) cfg.background_url = existingConfig.background_url;
