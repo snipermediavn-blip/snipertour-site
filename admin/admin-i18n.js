@@ -54,7 +54,10 @@
     if (!re || !HAN.test(s)) return s;
     const t = s.trim();
     if (dict[t] != null) return s.replace(t, dict[t]);
-    return s.replace(re, (m) => dict[m]);
+    // 一段一段換；換完還有中文（多半是資料庫裡的內容、會員打的字），就整段照原本的中文，
+    // 不要變成中越夾雜看不懂
+    const out = s.replace(re, (m) => dict[m]);
+    return HAN.test(out) ? s : out;
   }
   window.adminTr = tr;
 
