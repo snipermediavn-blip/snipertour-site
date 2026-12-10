@@ -2,7 +2,8 @@
   "version": 1,
   "include": [
     "/t",
-    "/t/*"
+    "/t/*",
+    "/zalo-bot/webhook"
   ],
   "exclude": [
     "/t/tournament.js",

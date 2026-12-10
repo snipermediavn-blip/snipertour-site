@@ -20,8 +20,36 @@ const COLUMNS = 'id,name,discipline,format,race_to,status,max_players,entry_fee,
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DISCIPLINE = { '8ball': '8 bi', '9ball': '9 bi', '10ball': '10 bi' };
 
+// Zalo 官方帳號 Webhook 轉接（2026-12-10）：Zalo 只接受「驗證過的網域」當 Webhook 網址，
+// Supabase 的網址不能驗證，所以 Zalo 打 https://snipertour.com/zalo-bot/webhook，這裡原封不動轉給 Edge Function zalo-bot。
+// 內容、簽章標頭（X-ZEvent-Signature）都不改，簽章照樣在 Edge Function 檢查；這裡不存、不記任何內容。
+const ZALO_BOT_PATH = '/zalo-bot/webhook';
+const ZALO_BOT_TARGET = SUPABASE_URL + '/functions/v1/zalo-bot/webhook';
+
+async function zaloBotProxy(request) {
+  if (request.method !== 'GET' && request.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  const headers = new Headers();
+  for (const h of ['content-type', 'x-zevent-signature', 'user-agent']) {
+    const v = request.headers.get(h);
+    if (v) headers.set(h, v);
+  }
+  const res = await fetch(ZALO_BOT_TARGET, {
+    method: request.method,
+    headers,
+    body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
+  });
+  return new Response(res.body, { status: res.status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === ZALO_BOT_PATH) {
+      try {
+        return await zaloBotProxy(request);
+      } catch (_) {
+        return new Response('upstream error', { status: 502 });
+      }
+    }
     try {
       return await handle({ request, env, next: () => env.ASSETS.fetch(request) });
     } catch (_) {
