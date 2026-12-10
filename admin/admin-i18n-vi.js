@@ -1403,4 +1403,5 @@ window.ADMIN_VI = {
   "第 6 名": "Hạng 6",
   "第 7 名": "Hạng 7",
   "第 8 名": "Hạng 8",
+  "名次變動（▲▼）和": "Thay đổi thứ hạng (▲▼) so với",
 };
